@@ -1,0 +1,9 @@
+{
+ "auc_fixed_weights": [
+  0.3104657947686117,
+  0.2881268360160966,
+  0.3342382796780684
+ ],
+ "auc_fitted_weights_dev": null,
+ "fitted_coef_standardised": null
+}

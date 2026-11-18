@@ -1,0 +1,51 @@
+lane,stage,command,status,minutes,started
+A,T0 train manifest,/usr/bin/python3 scripts/make_manifests.py --split train,ok,5.0,2026-11-15 22:23
+A,T0 train manifest,/usr/bin/python3 scripts/analyze.py metadata,ok,0.4,2026-11-15 22:28
+A,T1 RIGID,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --regime raw,ok,29.5,2026-11-15 22:28
+A,T1 RIGID,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --regime jpeg96,ok,27.5,2026-11-15 22:57
+A,T1 RIGID,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --regime jpeg96_res256,ok,27.7,2026-11-15 23:25
+A,T1 RIGID,"/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --lam 0.01 --regime raw --sets calib,dev",ok,6.9,2026-11-15 23:53
+A,T1 RIGID,"/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --lam 0.1 --regime raw --sets calib,dev",ok,6.9,2026-11-15 23:59
+A,T1 RIGID,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-base --regime jpeg96,ok,8.0,2026-11-16 00:06
+A,T2 probe,/usr/bin/python3 train/extract_features.py --manifest manifests/main.csv,ok,2.0,2026-11-16 00:14
+A,T2 probe,/usr/bin/python3 train/extract_features.py --manifest manifests/train_pool.csv,ok,9.8,2026-11-16 00:16
+A,T2 probe,/usr/bin/python3 train/train_probe.py --train-gens SD15 --tag sd15,ok,0.1,2026-11-16 00:26
+A,T2 probe,"/usr/bin/python3 train/train_probe.py --train-gens all --tag all8 --ns 32,512,all --seeds 3",ok,0.1,2026-11-16 00:26
+A,T2 probe,/usr/bin/python3 train/train_probe.py --train-gens all --tag all8-1k --final-n 500 --ns all,ok,0.1,2026-11-16 00:26
+A,T3 parity,test -d /tmp/official || git clone -q https://github.com/JonathanBrok/Manifold-Induced-Biases-for-Zero-shot-and-Few-shot-Detection-of-Generated-Images /tmp/official,ok,0.0,2026-11-16 00:26
+A,T3 parity,/usr/bin/python3 scripts/parity_official.py --official-dir /tmp/official --n 50 --s 8 --repeats 3,ok,27.6,2026-11-16 00:26
+A,T4 main manifold (C1),/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --caption blip --shared-noise --regime raw,ok,341.3,2026-11-16 00:54
+A,T4 format control (Q1),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --caption blip --shared-noise --regime jpeg96 --per-gen 30 --n-real 210 --sets dev,test",ok,60.1,2026-11-16 06:35
+A,T4 format control (Q1),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --caption blip --shared-noise --regime jpeg96_res256 --per-gen 30 --n-real 210 --sets dev,test",ok,59.7,2026-11-16 07:35
+A,T9 holdout extracts,"/usr/bin/python3 -c ""import os,time;t=time.time()
+while not os.path.exists('manifests/holdout.csv') and time.time()-t<3600: time.sleep(60)""",ok,0.0,2026-11-16 08:35
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector trained --weights weights/probe-all8 --manifest manifests/holdout.csv --sets test --regime jpeg96 --tag holdout,ok,3.6,2026-11-16 08:35
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-base --manifest manifests/holdout.csv --sets test --regime jpeg96 --tag holdout,ok,4.2,2026-11-16 08:39
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --manifest manifests/holdout.csv --sets test --regime raw --tag holdout,ok,11.9,2026-11-16 08:43
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --caption blip --shared-noise --manifest manifests/holdout.csv --sets test --regime raw --tag holdout,failed(timeout),45.6,2026-11-16 08:55
+A,app calibration,/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --regime jpeg96 --per-gen 30 --n-real 210,skipped_budget,0,2026-11-16 09:41
+A,app calibration,/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --manifest manifests/holdout.csv --sets test --regime jpeg96 --tag holdout,skipped_budget,0,2026-11-16 09:41
+A,final tables,/usr/bin/python3 scripts/analyze.py eval manifold-clip_iid_s8_blip_shared__jpeg96__sub30 manifold-clip_iid_s8_blip_shared__jpeg96_res256__sub30 manifold-clip_iid_s8_blip_shared__raw manifold-clip_iid_s8_blip_shared__raw__holdout manifold-clip_iid_s8_empty__jpeg96__sub30 manifold-clip_iid_s8_empty__raw__sub30 manifold-clip_iid_s8_empty_echo__raw__sub30 manifold-clip_iid_s8_empty_latmean__raw__sub30 manifold-clip_iid_s8_empty_random_init__raw__sub30 manifold-clip_iid_s8_empty_zero__raw__sub30 manifold-latent_iid_s8_empty__raw__sub30 rigid-dinov2-base_lam0.05__jpeg96 rigid-dinov2-base_lam0.05__jpeg96__holdout rigid-dinov2-large_lam0.01__raw rigid-dinov2-large_lam0.05__jpeg96 rigid-dinov2-large_lam0.05__jpeg96__sub30 rigid-dinov2-large_lam0.05__jpeg96_res256 rigid-dinov2-large_lam0.05__raw rigid-dinov2-large_lam0.05__raw__holdout rigid-dinov2-large_lam0.1__raw trained-lora-all8__jpeg96 trained-lora-sd15-n128__jpeg96 trained-lora-sd15-n512__jpeg96 trained-lora-sd15-s0__jpeg96 trained-lora-sd15-s1__jpeg96 trained-lora-sd15-s2__jpeg96 trained-probe-all8-1k__jpeg96 trained-probe-all8__jpeg96 trained-probe-all8__jpeg96__holdout trained-probe-all8__jpeg96__sub30 trained-probe-sd15__jpeg96,ok,8.6,2026-11-16 09:41
+A,final tables,/usr/bin/python3 scripts/analyze.py compare manifold-clip_iid_s8_empty__raw__sub30 manifold-clip_iid_s8_empty_zero__raw__sub30,failed(1),0.0,2026-11-16 09:49
+A,final tables,/usr/bin/python3 scripts/analyze.py compare manifold-clip_iid_s8_empty__raw__sub30 manifold-clip_iid_s8_empty_echo__raw__sub30,failed(1),0.0,2026-11-16 09:49
+A,final tables,/usr/bin/python3 scripts/analyze.py compare manifold-clip_iid_s8_empty__raw__sub30 manifold-clip_iid_s8_empty_random_init__raw__sub30,failed(1),0.0,2026-11-16 09:49
+A,final tables,/usr/bin/python3 scripts/analyze.py compare manifold-clip_iid_s8_blip_shared__raw rigid-dinov2-large_lam0.05__raw,ok,0.5,2026-11-16 09:49
+A,final tables,/usr/bin/python3 scripts/analyze.py compare manifold-clip_iid_s8_blip_shared__raw__holdout rigid-dinov2-large_lam0.05__raw__holdout,ok,0.5,2026-11-16 09:50
+A,final tables,/usr/bin/python3 scripts/analyze.py variance manifold-clip_iid_s32_empty_shared__raw__sub15 manifold-clip_antithetic_s32_empty_shared__raw__sub15,failed(1),0.0,2026-11-16 09:50
+A,final tables,/usr/bin/python3 scripts/analyze.py fusion manifold-clip_iid_s8_blip_shared__raw trained-probe-all8-1k__jpeg96,ok,0.9,2026-11-16 09:50
+A,final tables,/usr/bin/python3 scripts/analyze.py summary,ok,0.0,2026-11-16 09:51
+A,T9 holdout extracts,"/usr/bin/python3 -c ""import os,time;t=time.time()
+while not os.path.exists('manifests/holdout.csv') and time.time()-t<3600: time.sleep(60)""",ok,0.0,2026-11-16 16:36
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector trained --weights weights/probe-all8 --manifest manifests/holdout.csv --sets test --regime jpeg96 --tag holdout,ok,0.8,2026-11-16 16:36
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-base --manifest manifests/holdout.csv --sets test --regime jpeg96 --tag holdout,ok,0.2,2026-11-16 16:37
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector rigid --rigid-model facebook/dinov2-large --manifest manifests/holdout.csv --sets test --regime raw --tag holdout,ok,0.4,2026-11-16 16:37
+A,T9 holdout extracts,/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --caption blip --shared-noise --manifest manifests/holdout.csv --sets test --regime raw --tag holdout,ok,89.8,2026-11-16 16:38
+A,T3b parity diagnosis,test -d /tmp/official || git clone -q https://github.com/JonathanBrok/Manifold-Induced-Biases-for-Zero-shot-and-Few-shot-Detection-of-Generated-Images /tmp/official,ok,0.0,2026-11-16 18:08
+A,T3b parity diagnosis,/usr/bin/python3 scripts/parity_official.py --official-dir /tmp/official --n 50 --s 8 --repeats 3 --resize torchvision --out parity_torchvision,ok,25.6,2026-11-16 18:08
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --per-gen 30 --n-real 210 --sets dev,test",ok,51.0,2026-11-16 18:33
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --corruption jpeg90 --per-gen 30 --n-real 210 --sets dev,test",ok,50.8,2026-11-16 19:24
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --corruption jpeg75 --per-gen 30 --n-real 210 --sets dev,test",ok,51.0,2026-11-16 20:15
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --corruption jpeg50 --per-gen 30 --n-real 210 --sets dev,test",ok,51.0,2026-11-16 21:06
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --corruption blur3 --per-gen 30 --n-real 210 --sets dev,test",ok,50.6,2026-11-16 21:57
+A,T7 manifold corruptions (C5),"/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --shared-noise --regime jpeg96 --corruption down0.5 --per-gen 30 --n-real 210 --sets dev,test",ok,50.6,2026-11-16 22:48
+A,app calibration,/usr/bin/python3 scripts/extract.py --detector manifold --s 8 --regime jpeg96 --per-gen 30 --n-real 210,failed(timeout),46.3,2026-11-16 23:38

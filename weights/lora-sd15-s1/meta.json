@@ -1,0 +1,13 @@
+{
+ "stage": "lora",
+ "clip_id": "openai/clip-vit-large-patch14",
+ "train_set": "Tiny-GenImage train, ['SD15']",
+ "n_fakes": 2000,
+ "seed": 1,
+ "epochs": 3,
+ "lr": 0.0001,
+ "rank": 8,
+ "batch": 32,
+ "regime": "jpeg96",
+ "minutes": 9.180818017323812
+}

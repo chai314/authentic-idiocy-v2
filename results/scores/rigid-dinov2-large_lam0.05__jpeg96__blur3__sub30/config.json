@@ -1,0 +1,10 @@
+{
+ "corruption": "blur3",
+ "lam": 0.05,
+ "model_id": "facebook/dinov2-large",
+ "n_noise": 4,
+ "n_real": 210,
+ "per_gen": 30,
+ "regime": "jpeg96",
+ "seed": 0
+}

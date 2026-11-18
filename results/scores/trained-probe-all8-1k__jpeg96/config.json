@@ -1,0 +1,5 @@
+{
+ "regime": "jpeg96",
+ "stage": "probe",
+ "weights": "probe-all8-1k"
+}

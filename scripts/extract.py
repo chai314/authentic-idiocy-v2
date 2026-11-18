@@ -1,0 +1,122 @@
+"""GPU stage: score manifest images with one detector config into the resumable score store.
+
+    python scripts/extract.py --detector rigid --regime raw
+    python scripts/extract.py --detector manifold --s 16 --caption blip --regime raw
+    python scripts/extract.py --detector manifold --s 8 --unet-mode zero --per-gen 50 --n-real 400
+    python scripts/extract.py --detector rigid --regime jpeg96 --corruption jpeg75 --per-gen 50 --n-real 400
+    python scripts/extract.py --detector trained --weights weights/probe-all8 --regime jpeg96
+
+Store key: <detector key>__<regime>[__<corruption>][__sub<per_gen>]. Kill it any time; rerun
+the same command to resume.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from authidiocy.data import ImageSource, read_manifest  # noqa: E402
+from authidiocy.preprocess import prepare  # noqa: E402
+from authidiocy.store import ScoreStore  # noqa: E402
+
+
+def build_detector(a):
+    if a.detector == "rigid":
+        from authidiocy.detectors.rigid import Rigid
+
+        return Rigid(model_id=a.rigid_model, lam=a.lam, n_noise=a.n_noise)
+    if a.detector == "trained":
+        from authidiocy.detectors.trained import TrainedDetector
+
+        return TrainedDetector(a.weights)
+    from authidiocy.detectors.manifold import ManifoldCriterion
+
+    return ManifoldCriterion(model_id=a.model_id, space=a.space, s=a.s, sampler=a.sampler, caption=a.caption,
+                             unet_mode=a.unet_mode, latent=a.latent, time_frac=a.time_frac,
+                             shared_noise=a.shared_noise, batch=a.batch)
+
+
+def store_key(det, a) -> str:
+    k = f"{det.key()}__{a.regime}"
+    if a.corruption:
+        k += f"__{a.corruption}"
+    if a.per_gen is not None:
+        k += f"__sub{a.per_gen}"
+    if a.tag:
+        k += f"__{a.tag}"
+    return k
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--detector", choices=["rigid", "manifold", "trained"], required=True)
+    p.add_argument("--manifest", default=str(ROOT / "manifests" / "main.csv"))
+    p.add_argument("--sets", default="calib,dev,test")
+    p.add_argument("--per-gen", type=int, default=None, help="fakes per generator per set")
+    p.add_argument("--n-real", type=int, default=None, help="reals per dev/test set")
+    p.add_argument("--regime", default="raw")
+    p.add_argument("--corruption", default=None)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--tag", default=None, help="suffix for the store key, e.g. holdout")
+    p.add_argument("--model-id", default="CompVis/stable-diffusion-v1-4")
+    p.add_argument("--store", default=str(ROOT / "results" / "scores"))
+    p.add_argument("--flush-every", type=int, default=250)  # fewer files: see CLAUDE.local.md
+    # rigid
+    p.add_argument("--rigid-model", default=None)
+    p.add_argument("--lam", type=float, default=0.05)
+    p.add_argument("--n-noise", type=int, default=4)
+    # trained
+    p.add_argument("--weights", default=str(ROOT / "weights" / "probe-all8"))
+    # manifold
+    p.add_argument("--space", default="clip", choices=["clip", "latent"])
+    p.add_argument("--s", type=int, default=8)
+    p.add_argument("--sampler", default="iid")
+    p.add_argument("--caption", default="empty")
+    p.add_argument("--unet-mode", default="real")
+    p.add_argument("--latent", default="sample")
+    p.add_argument("--time-frac", type=float, default=0.01)
+    p.add_argument("--shared-noise", action="store_true")
+    p.add_argument("--batch", type=int, default=8)
+    a = p.parse_args()
+
+    m = read_manifest(a.manifest, a.sets.split(","), a.per_gen, a.n_real)
+    det = build_detector(a)
+    key = store_key(det, a)
+    cfg = {**det.config(), "regime": a.regime, "corruption": a.corruption,
+           "per_gen": a.per_gen, "n_real": a.n_real, "seed": a.seed}
+    store = ScoreStore(a.store, key, cfg)
+    done = store.done_ids()
+    todo = m[~m.id.isin(done)]
+    print(f"[{key}] {len(m)} images, {len(done)} done, {len(todo)} to go", flush=True)
+    src = ImageSource()
+    bs = 16 if a.detector != "manifold" else 1
+    t0, n = time.time(), 0
+    ids = todo.id.tolist()
+    for i in range(0, len(ids), bs):
+        chunk = ids[i : i + bs]
+        imgs = [prepare(src.get(x), a.regime, a.corruption) for x in chunk]
+        seed = a.seed * 1_000_003 + i
+        out = det.score(imgs, seed=seed)
+        for j, x in enumerate(chunk):
+            terms = out.extras["terms"][j] if "terms" in out.extras else None
+            extra = {}
+            if "captions" in out.extras:
+                extra["caption"] = str(out.extras["captions"][j])
+            store.add(x, seed + j, out.score[j], terms, **extra)
+        n += len(chunk)
+        if n % a.flush_every < bs or i + bs >= len(ids):
+            store.flush()
+            el = time.time() - t0
+            print(f"  {len(done) + n}/{len(m)}  {el / n:.2f}s/img  "
+                  f"eta {el / n * (len(ids) - n) / 60:.0f} min", flush=True)
+    store.flush()
+    print(f"done -> {store.dir}")
+
+
+if __name__ == "__main__":
+    main()

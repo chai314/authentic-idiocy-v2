@@ -1,0 +1,5 @@
+{
+ "regime": "jpeg96",
+ "stage": "lora",
+ "weights": "lora-sd15-s2"
+}

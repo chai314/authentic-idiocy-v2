@@ -1,0 +1,19 @@
+{
+ "detector": "trained-probe-all8__jpeg96__jpeg90__sub30",
+ "config": {
+  "corruption": "jpeg90",
+  "n_real": 210,
+  "per_gen": 30,
+  "regime": "jpeg96",
+  "seed": 0,
+  "stage": "probe",
+  "train_set": "Tiny-GenImage train, ['ADM', 'BigGAN', 'GLIDE', 'Midjourney', 'SD15', 'VQDM', 'Wukong']",
+  "weights": "probe-all8"
+ },
+ "scores": [],
+ "fpr": 0.05,
+ "orientation": 1,
+ "orientation_source": "method",
+ "source": "Tiny-GenImage validation, manifests/main.csv calib set",
+ "notes": {}
+}

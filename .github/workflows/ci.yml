@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (CPU torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[gpu,dev]"
+      - name: Unit tests (tiny random models, no downloads)
+        run: pytest -q
+
+  results:
+    # Rebuild every table and figure from the committed score stores (no GPU, no images).
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (analysis only)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - name: Rebuild tables and figures
+        run: bash scripts/reproduce_tables.sh
+      - name: Did the committed results change?
+        # Bootstrap seeds are fixed, so a clean rebuild should reproduce results/summary.md.
+        continue-on-error: true
+        run: git diff --stat --exit-code -- results/summary.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            results/summary.md
+            results/figures/
+            results/**/per_generator.csv
+            results/c4_mechanism.*
+            results/compare__*.csv
+            results/c6_fusion__*.csv
+            results/q3_antithetic__*.csv
+            results/q4_probe_curve__*.csv

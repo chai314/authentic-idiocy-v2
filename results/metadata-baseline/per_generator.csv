@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real
+metadata-baseline,ALL,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,0.0,1750,2000
+metadata-baseline,ADM,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,BigGAN,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,GLIDE,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,Midjourney,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,SD15,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,VQDM,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000
+metadata-baseline,Wukong,1.0,0.9999999999999999,1.0,1.0,0.0,0.0,0.0,,250,2000

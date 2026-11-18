@@ -1,0 +1,9 @@
+{
+ "stage": "probe",
+ "clip_id": "openai/clip-vit-large-patch14",
+ "train_set": "Tiny-GenImage train, ['ADM', 'BigGAN', 'GLIDE', 'Midjourney', 'SD15', 'VQDM', 'Wukong']",
+ "n_fakes": 500,
+ "n_reals": 500,
+ "C": 1.0,
+ "regime": "jpeg96"
+}

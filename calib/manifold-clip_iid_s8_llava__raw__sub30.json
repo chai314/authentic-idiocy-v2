@@ -1,0 +1,29 @@
+{
+ "detector": "manifold-clip_iid_s8_llava__raw__sub30",
+ "config": {
+  "caption": "llava",
+  "clip_id": "openai/clip-vit-large-patch14",
+  "corruption": null,
+  "k_embed": 512,
+  "latent": "sample",
+  "model_id": "CompVis/stable-diffusion-v1-4",
+  "n_real": 210,
+  "per_gen": 30,
+  "regime": "raw",
+  "resize": "torch",
+  "resolution": 512,
+  "s": 8,
+  "sampler": "iid",
+  "seed": 0,
+  "shared_noise": false,
+  "space": "clip",
+  "time_frac": 0.01,
+  "unet_mode": "real"
+ },
+ "scores": [],
+ "fpr": 0.05,
+ "orientation": 1,
+ "orientation_source": "dev",
+ "source": "Tiny-GenImage validation, manifests/main.csv calib set",
+ "notes": {}
+}

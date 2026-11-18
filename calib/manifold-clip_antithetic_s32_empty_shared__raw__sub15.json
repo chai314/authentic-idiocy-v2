@@ -1,0 +1,29 @@
+{
+ "detector": "manifold-clip_antithetic_s32_empty_shared__raw__sub15",
+ "config": {
+  "caption": "empty",
+  "clip_id": "openai/clip-vit-large-patch14",
+  "corruption": null,
+  "k_embed": 512,
+  "latent": "sample",
+  "model_id": "CompVis/stable-diffusion-v1-4",
+  "n_real": 105,
+  "per_gen": 15,
+  "regime": "raw",
+  "resize": "torch",
+  "resolution": 512,
+  "s": 32,
+  "sampler": "antithetic",
+  "seed": 0,
+  "shared_noise": true,
+  "space": "clip",
+  "time_frac": 0.01,
+  "unet_mode": "real"
+ },
+ "scores": [],
+ "fpr": 0.05,
+ "orientation": 1,
+ "orientation_source": "dev",
+ "source": "Tiny-GenImage validation, manifests/main.csv calib set",
+ "notes": {}
+}

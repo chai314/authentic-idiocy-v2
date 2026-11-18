@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "authidiocy"
+version = "2.0.0a2"
+description = "Reproducing and stress-testing Brokman et al. (ICLR 2025): zero-shot vs trained AI-image detection"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "torch>=2.4",
+  "transformers>=4.45",
+  "numpy",
+  "pillow",
+  "pandas",
+  "pyarrow",
+  "scipy",
+  "scikit-learn",
+  "matplotlib",
+  "requests",
+  "datasets>=2.20",
+  "safetensors",
+  "tabulate",
+]
+
+[project.optional-dependencies]
+gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11"]
+app = ["gradio>=4.44"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:anyio -p no:asyncio"
+
+[tool.ruff]
+line-length = 100

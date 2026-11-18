@@ -1,0 +1,9 @@
+{
+ "stage": "probe",
+ "clip_id": "openai/clip-vit-large-patch14",
+ "train_set": "Tiny-GenImage train, ['SD15']",
+ "n_fakes": 2000,
+ "n_reals": 2000,
+ "C": 1.0,
+ "regime": "jpeg96"
+}

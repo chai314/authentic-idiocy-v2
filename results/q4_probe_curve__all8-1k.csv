@@ -1,0 +1,2 @@
+n_fakes,seed,auc_seen_mean,auc_unseen_mean,auc_ADM,auc_BigGAN,auc_GLIDE,auc_Midjourney,auc_SD15,auc_VQDM,auc_Wukong
+14000,0,0.9780422857142858,,0.9898420000000001,0.994894,0.9943219999999999,0.954558,0.974048,0.976002,0.96263

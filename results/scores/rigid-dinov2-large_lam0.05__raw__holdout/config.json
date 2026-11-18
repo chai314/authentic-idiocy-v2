@@ -1,0 +1,10 @@
+{
+ "corruption": null,
+ "lam": 0.05,
+ "model_id": "facebook/dinov2-large",
+ "n_noise": 4,
+ "n_real": null,
+ "per_gen": null,
+ "regime": "raw",
+ "seed": 0
+}

@@ -1,0 +1,19 @@
+{
+ "C": {
+  "pearson_r": 0.9987044583998387,
+  "share_within_3se": 0.8
+ },
+ "bias": {
+  "pearson_r": 0.9984185968462141,
+  "share_within_3se": 0.84
+ },
+ "D": {
+  "pearson_r": 0.9774915478273473,
+  "share_within_3se": 1.0
+ },
+ "kappa": {
+  "pearson_r": 0.9485815327841407,
+  "share_within_3se": 0.96
+ },
+ "gate_passed": false
+}

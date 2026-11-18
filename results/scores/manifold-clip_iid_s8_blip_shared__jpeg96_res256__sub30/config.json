@@ -1,0 +1,19 @@
+{
+ "caption": "blip",
+ "clip_id": "openai/clip-vit-large-patch14",
+ "corruption": null,
+ "k_embed": 512,
+ "latent": "sample",
+ "model_id": "CompVis/stable-diffusion-v1-4",
+ "n_real": 210,
+ "per_gen": 30,
+ "regime": "jpeg96_res256",
+ "resolution": 512,
+ "s": 8,
+ "sampler": "iid",
+ "seed": 0,
+ "shared_noise": true,
+ "space": "clip",
+ "time_frac": 0.01,
+ "unet_mode": "real"
+}
