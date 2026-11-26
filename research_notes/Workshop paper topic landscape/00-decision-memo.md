@@ -141,27 +141,32 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   of Re(mu), gives about zero matches. Hence 68% of rows lack their mirror partner, and
   mirror augmentation is an exactly labelled doubling of the data (note: it creates signature -14
   examples from the signature 14 knots).
-- **Exp 4 (mirror symmetry; 3 seeds; `exp4_mirror.py`, `summarize_exp4.py`).** Same 3x300
+- **Exp 4 (mirror symmetry; 8 seeds; `exp4_mirror.py`, `summarize_exp4.py`).** Same 3x300
   sigmoid body, grouped splits, 15 signature classes (-14..14, so mirror is the exact map
   `c -> 14 - c`). "aug" = trained on the training set plus its mirror images; "odd" = logits
   `g(x) + rev(g(tau x))`, exactly mirror-equivariant by construction, same parameter count as
-  "plain". Test set = original grouped test rows. "Violation" = share of test rows with
-  `pred(tau x) != mirror(pred(x))`.
+  "plain". Test set = original grouped test rows, scored two ways: "weighted" counts each row (a
+  vector with many copies counts many times), "once-each" counts each distinct feature vector
+  once. Differences are paired by seed, 95% intervals from a t distribution (7 degrees of freedom).
 
-  | training data (rows) | plain | aug | odd | plain violation |
-  |---|---|---|---|---|
-  | 5% (9.8k) | 82.7 +/- 1.2 | 85.8 (+3.1) | 85.1 (+2.4) | 10.6% |
-  | 10% (18k) | 87.2 +/- 2.7 | 89.6 (+2.5) | 89.0 (+1.9) | 11.3% |
-  | 25% (47k) | 89.7 +/- 1.5 | 91.4 (+1.6) | 91.0 (+1.3; one seed -0.6) | 7.0% |
-  | 100% (182k) | 93.2 +/- 1.6 | 96.4 +/- 0.6 (+3.2) | **96.5 +/- 0.5 (+3.3)** | 5.8% |
+  | training data (rows) | plain, weighted | aug - plain, weighted | odd - plain, weighted | aug - plain, once-each | odd - plain, once-each |
+  |---|---|---|---|---|---|
+  | 5% (9k) | 82.0 +/- 2.3 | +3.15 [+2.20, +4.11] | +1.62 [-0.50, +3.75] | +2.13 [+0.28, +3.98] | +0.20 [-1.67, +2.07] |
+  | 10% (18k) | 85.8 +/- 2.6 | +3.36 [+1.55, +5.16] | +2.54 [+0.55, +4.53] | +2.35 [+1.22, +3.48] | +1.84 [+0.64, +3.03] |
+  | 25% (45k) | 89.3 +/- 1.5 | +2.44 [+1.34, +3.55] | +1.47 [-0.04, +2.99] | +0.64 [-0.11, +1.39] | +0.64 [-0.19, +1.48] |
+  | 100% (182k) | 94.1 +/- 1.3 | **+2.55 [+1.62, +3.48]** | **+2.64 [+1.65, +3.62]** | **+1.61 [+1.28, +1.94]** | **+1.80 [+1.53, +2.06]** |
 
-  Differences are paired by seed; "aug" and "odd" violations are 2.1-5.0% and exactly 0. At full
-  data the aug model still violates symmetry on 2.0% of test rows. Reading: the plain network
-  contradicts its own mirror image on 6-11% of test knots; enforcing the symmetry is a free
-  gain of about 2-3 points that does **not** shrink as data grows, and it cuts the seed-to-seed
-  spread to about a third. Caveats: only 3 seeds (ranges, not confidence intervals); aug vs odd
-  not distinguishable; sub-sampling is by distinct vector and test rows are counted with
-  multiplicity; a 5-seed rerun with a once-each weighting is needed before publication.
+  At 100% the aug and odd models are better than plain in 8 of 8 seeds under both weightings
+  (full-data accuracies, weighted: plain 94.1, aug 96.7, odd 96.7; once-each: plain 89.2, aug
+  90.8, odd 91.0), and their seed-to-seed spread is about a third of the plain network's (sd 0.4
+  vs 1.3). The plain network contradicts its own mirror image on 4.8-11.2% of test rows (7.1% at
+  full data under once-each weighting); aug still does on 2.0-4.8% (5.5% once-each at full
+  data); odd on exactly 0. Reading: **with the full training set, enforcing mirror symmetry gives
+  a robust gain of about +1.6 to +1.8 points (once-each) or +2.6 points (weighted)**; the earlier
+  3-seed claim of a size-independent +2-3 points was weighting-dependent and is withdrawn. A
+  small-data sample-efficiency advantage is **not** established: for the equivariant model the
+  intervals at 5% and 25% include zero, while plain augmentation helps more at small sizes
+  (+2.1 to +2.4 once-each at 5-10%).
 - **Exp 5 (saliency versus training length; 8 seeds; `exp5_saliency_vs_training.py`,
   `summarize_exp5.py`).** Paper-style network, grouped splits, no early stopping, 60,000 steps
   (about 21 epochs; the notebook stops after about 700 steps), 16 checkpoints. Saliency = the
@@ -220,7 +225,7 @@ yet reported. Item 2 is run (exp 5): the Nature top-3 ranking is **not** an arte
 attribution and information described under exp 5, which needs the MLP add-one-group control. Item 3 has a first positive test (one theorem-derived scalar
 recovers about 29% of the short-geodesic gain; control passes) but the theorem's own hypotheses
 (odd linking number, geodesics below eps/2) cannot be tested on the released file. Item 4 is
-done at 3 seeds with a clear effect (an 8-seed rerun with once-each weighting is running).
+done at 8 seeds with both weightings (robust at full data; small-data advantage not established).
 
 **4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
 depth, a second target (slice genus or s-invariant), the theorem-aligned shift on fresh SnapPy
