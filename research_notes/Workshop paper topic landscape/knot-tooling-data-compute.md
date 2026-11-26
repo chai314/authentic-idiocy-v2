@@ -208,7 +208,7 @@ Reachable offline and via pip: KnotInfo (inside `database_knotinfo`, 12,967 rows
 `knot_table.py` generates distinct hyperbolic knots from random braid closures and writes invariants (diagram crossings, Seifert signature, volume, Chern-Simons, meridian and longitude translations, cusp area, isometry signature, mirror isometry signature, amphichiral flag, Jones via Regina, determinant). Injectivity radius is NOT included because SnapPy 3.3.2 has no such method. A test run produced 200 knots; a 2000-knot run did not finish.
 
 ### Cited Findings
-- Script: `/home/user/authentic-idiocy-v2/scratch_scripts/knot_env_checks/knot_table.py` (usage `python knot_table.py TARGET OUT_CSV --procs 4 --seed S --strands 3 5 --len 12 24`). Test output: `/tmp/claude-0/-home-user-authentic-idiocy-v2/86c4227d-386e-5f4d-86e3-b97a09d2fd36/scratchpad/data/test200.csv` (200 rows, 83 KB; header verified).
+- Script: `/home/user/authentic-idiocy-v2/scratch_scripts/knot_env_checks/knot_table.py` (usage `python knot_table.py TARGET OUT_CSV --procs 4 --seed S --strands 3 5 --len 12 24`). Test output: `<scratchpad>/data/test200.csv` (200 rows, 83 KB; header verified).
 - Timing: 200 knots, 4 procs, 87 s wall, under load (2.3 knots/s total).
 - Validation helper: `validate_invariants.py` (KnotInfo cross-check), `convention_test2.py` (braid calibration), `bench2.py` (throughput), `khoca_probe.py`, `ml_smoke.py`.
 

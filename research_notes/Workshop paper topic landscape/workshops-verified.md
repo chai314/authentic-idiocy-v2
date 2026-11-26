@@ -100,4 +100,4 @@ Earliest expected dates for a concrete call:
 - OpenReview group pages for ICLR 2026/2027 and ICML 2026/2027 workshops: returned JavaScript shells only. Content needed for venue ids, deadlines and limits.
 - https://iclr.cc/Conferences/2027/Schedule?type=Workshop and https://iclr.cc/Conferences/2026/Schedule?type=Workshop: JavaScript-rendered. Workshop links and per-workshop details were not extracted.
 - ICML 2027 AI policy (https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors) was read; the workshop version of the ICML policy was not found.
-- Fetched scratch files (not parsed for claims): https://arxiv.org/abs/2111.15323 (HTTP 200), kept at /tmp/claude-0/-home-user-authentic-idiocy-v2/86c4227d-386e-5f4d-86e3-b97a09d2fd36/scratchpad/workshops_verify/.
+- Fetched scratch files (not parsed for claims): https://arxiv.org/abs/2111.15323 (HTTP 200), kept at <scratchpad>/workshops_verify/.
