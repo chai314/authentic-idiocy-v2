@@ -162,6 +162,27 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   spread to about a third. Caveats: only 3 seeds (ranges, not confidence intervals); aug vs odd
   not distinguishable; sub-sampling is by distinct vector and test rows are counted with
   multiplicity; a 5-seed rerun with a once-each weighting is needed before publication.
+- **Exp 5 (saliency versus training length; 8 seeds; `exp5_saliency_vs_training.py`,
+  `summarize_exp5.py`).** Paper-style network, grouped splits, no early stopping, 60,000 steps
+  (about 21 epochs; the notebook stops after about 700 steps), 16 checkpoints. Saliency = the
+  notebook's mean |d loss / d x_i| (max-normalised), plus permutation importance on 10k validation
+  rows; feature names are the CSV column names. Our v2 prediction was that the three-feature
+  ranking appears only while the network is under-trained. **That prediction is falsified.**
+  - The top 3 by saliency are exactly {Re(mu), lambda, Im(mu)} in **8 of 8 seeds at every
+    checkpoint from 100 to 60,000 steps**, while validation accuracy rises from 83% (700 steps) to
+    94.7%. Re(mu) is first at all but the first 100 steps.
+  - The rest of the ranking does move: Spearman correlation of the full 17-feature saliency with
+    the final one is 0.63 at 700 steps, 0.88 at 3,000 and 0.92 at 12,000; volume and torsion
+    saliency rise from 0.08 (700 steps) to 0.32 and 0.27 (60,000), still below the cusp features
+    (0.47-1.00). Permutation importance at 60,000 steps: Re(mu) 0.58, lambda 0.35, Im(mu) 0.33,
+    volume 0.16, torsion 0.10, Re(short geodesic) 0.09 (accuracy drop when shuffled).
+  - **Attribution versus information (to be confirmed with the same learner).** Both saliency and
+    permutation importance rank *volume* above the short-geodesic features, yet in exp 2 adding
+    volume to the cusp features gives nothing (R^2 0.544 vs 0.546) while the short-geodesic group
+    gives +4.7 accuracy points. Exp 2 used boosted residual regression, exp 5 an MLP classifier, so
+    the clean test (add-one-group with the MLP) is still to run. If it holds, it is a concrete
+    case where gradient and permutation attribution point at a feature that carries no extra
+    information while missing the one that does.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
@@ -194,12 +215,12 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
 
 **Status of this plan after experiments 1-4 (honest):** item 1 (protocol study) partly done:
 split type and weighting measured, early-stopping rule not yet varied, once-each weighting not
-yet reported. Item 2 is **not yet run**: the saliency-versus-training study (is the Nature ranking
-an artefact of under-training?) is the main open experiment; exp 2/3 only show which feature
-groups carry the extra signal. Item 3 has a first positive test (one theorem-derived scalar
+yet reported. Item 2 is run (exp 5): the Nature top-3 ranking is **not** an artefact of under-training
+(stable in 8 of 8 seeds from 100 to 60,000 steps); the new open question is the mismatch between
+attribution and information described under exp 5, which needs the MLP add-one-group control. Item 3 has a first positive test (one theorem-derived scalar
 recovers about 29% of the short-geodesic gain; control passes) but the theorem's own hypotheses
 (odd linking number, geodesics below eps/2) cannot be tested on the released file. Item 4 is
-done at 3 seeds with a clear effect.
+done at 3 seeds with a clear effect (an 8-seed rerun with once-each weighting is running).
 
 **4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
 depth, a second target (slice genus or s-invariant), the theorem-aligned shift on fresh SnapPy

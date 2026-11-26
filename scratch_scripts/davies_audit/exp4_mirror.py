@@ -117,7 +117,10 @@ for frac in (0.05, 0.10, 0.25, 1.0):
                "n_train_groups": len(keep),
                "acc": float(np.mean(p == cls[te])),
                "acc_on_mirrored_test": float(np.mean(pt == 14 - cls[te])),
-               "oddness_violation": float(np.mean(pt != 14 - p))}
+               "oddness_violation": float(np.mean(pt != 14 - p)),
+               # same metrics with every DISTINCT test feature vector counted once (no multiplicity weighting)
+               "acc_unique": float(pd.Series(p == cls[te]).groupby(gid[te]).mean().mean()),
+               "oddness_violation_unique": float(pd.Series(pt != 14 - p).groupby(gid[te]).mean().mean())}
         rows.append(rec)
-        print(f"[{time.time()-t0:5.0f}s] seed {seed} frac {frac:4.2f} {m:5s} acc={rec['acc']:.4f} mirrored-test acc={rec['acc_on_mirrored_test']:.4f} violation={rec['oddness_violation']:.4f}", flush=True)
+        print(f"[{time.time()-t0:5.0f}s] seed {seed} frac {frac:4.2f} {m:5s} acc_unique={rec['acc_unique']:.4f} acc={rec['acc']:.4f} mirrored-test acc={rec['acc_on_mirrored_test']:.4f} violation={rec['oddness_violation']:.4f}", flush=True)
         json.dump(rows, open(out_path, "w"), indent=1)
