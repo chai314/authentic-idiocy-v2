@@ -121,9 +121,9 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   below the shortest-geodesic length of most knots), so this is a test of the mechanism, not of
   the theorem's hypotheses. About 91% of rows get `tw = (+-2, 1)`, i.e. `kappa~ = -+1`, a sign
   flag of Im(complex length).
-  - Without any learning, `corr(sigma - slope/2, -kappa~)` is **+0.72** for the shortest decile
-    range of the shortest-geodesic length (Re cl in [0.05, 0.48]), +0.61 for [0.48, 0.72], +0.29,
-    +0.16, and **-0.26** for the longest range [1.25, 2.30]; +0.31 over all rows. The effect is
+  - Without any learning, `corr(sigma - slope/2, -kappa~)` is **+0.72** for the shortest 10% of
+    shortest-geodesic lengths (Re cl in [0.05, 0.48]), +0.61 for the next 15% ([0.48, 0.72]), +0.29,
+    +0.16, and **-0.26** for the longest quarter ([1.25, 2.30]); +0.31 over all rows. The effect is
     strongest where the theorem says it should be and reverses where it does not apply.
   - Gradient-boosted residual regression, 5 grouped splits (mean +/- sd): cusp 3 only R^2 0.546,
     acc 89.1 +/- 1.2; **+ kappa~: R^2 0.588 +/- 0.024, acc 90.5 +/- 0.7**; + shuffled kappa~
@@ -141,6 +141,27 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   of Re(mu), gives about zero matches. Hence 68% of rows lack their mirror partner, and
   mirror augmentation is an exactly labelled doubling of the data (note: it creates signature -14
   examples from the signature 14 knots).
+- **Exp 4 (mirror symmetry; 3 seeds; `exp4_mirror.py`, `summarize_exp4.py`).** Same 3x300
+  sigmoid body, grouped splits, 15 signature classes (-14..14, so mirror is the exact map
+  `c -> 14 - c`). "aug" = trained on the training set plus its mirror images; "odd" = logits
+  `g(x) + rev(g(tau x))`, exactly mirror-equivariant by construction, same parameter count as
+  "plain". Test set = original grouped test rows. "Violation" = share of test rows with
+  `pred(tau x) != mirror(pred(x))`.
+
+  | training data (rows) | plain | aug | odd | plain violation |
+  |---|---|---|---|---|
+  | 5% (9.8k) | 82.7 +/- 1.2 | 85.8 (+3.1) | 85.1 (+2.4) | 10.6% |
+  | 10% (18k) | 87.2 +/- 2.7 | 89.6 (+2.5) | 89.0 (+1.9) | 11.3% |
+  | 25% (47k) | 89.7 +/- 1.5 | 91.4 (+1.6) | 91.0 (+1.3; one seed -0.6) | 7.0% |
+  | 100% (182k) | 93.2 +/- 1.6 | 96.4 +/- 0.6 (+3.2) | **96.5 +/- 0.5 (+3.3)** | 5.8% |
+
+  Differences are paired by seed; "aug" and "odd" violations are 2.1-5.0% and exactly 0. At full
+  data the aug model still violates symmetry on 2.0% of test rows. Reading: the plain network
+  contradicts its own mirror image on 6-11% of test knots; enforcing the symmetry is a free
+  gain of about 2-3 points that does **not** shrink as data grows, and it cuts the seed-to-seed
+  spread to about a third. Caveats: only 3 seeds (ranges, not confidence intervals); aug vs odd
+  not distinguishable; sub-sampling is by distinct vector and test rows are counted with
+  multiplicity; a 5-seed rerun with a once-each weighting is needed before publication.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
@@ -170,6 +191,15 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
 4. **Mirror-odd model (Q3).** Derive and verify with SnapPy how mirroring acts on the 17 features;
    odd parametrisation `f(x) - f(mirror x)`, augmentation, oddness-violation diagnostic,
    sample-efficiency curves.
+
+**Status of this plan after experiments 1-4 (honest):** item 1 (protocol study) partly done:
+split type and weighting measured, early-stopping rule not yet varied, once-each weighting not
+yet reported. Item 2 is **not yet run**: the saliency-versus-training study (is the Nature ranking
+an artefact of under-training?) is the main open experiment; exp 2/3 only show which feature
+groups carry the extra signal. Item 3 has a first positive test (one theorem-derived scalar
+recovers about 29% of the short-geodesic gain; control passes) but the theorem's own hypotheses
+(odd linking number, geodesics below eps/2) cannot be tested on the released file. Item 4 is
+done at 3 seeds with a clear effect.
 
 **4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
 depth, a second target (slice genus or s-invariant), the theorem-aligned shift on fresh SnapPy
