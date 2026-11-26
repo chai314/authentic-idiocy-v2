@@ -133,6 +133,45 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
     the raw features are present. The remaining ~70% is not explained by this scalar; candidates
     are parity gating by linking number, the sum over several geodesics, and the dependence on
     length. Those need fresh SnapPy data with linking numbers (full-paper extension).
+- **Exp 7 (the theorem's own hypotheses on fresh SnapPy knots; full report
+  `theorem-hypothesis-test.md`, code `scratch_scripts/davies_audit/theorem_test/`).** A subagent built
+  21,119 distinct hyperbolic braid-closure knots (isometry signature; volume <= 20, 12-48 crossings;
+  deliberately enriched with twist-heavy generators to get short odd-linking geodesics) with
+  signature, slope, geodesics below length 1.5, and each geodesic's linking number (abelianisation of
+  the unsimplified fundamental group), tw and kappa. Its own validation: 6_1 reproduces the paper's
+  values; linking numbers agree with drilling in 70/70 cases and an independent length-spectrum
+  algorithm in 224/224; `corr(slope, sigma)` = 0.9974 once the Seifert signature's sign is calibrated.
+  **I re-checked the headline numbers from the compressed table with my own script** (not the
+  agent's code): the stored kappa matches my recursion in 51,764 of 51,764 values; the
+  odd-gated predictor `slope/2 - sum_{odd, len<t} kappa(tw)` on knots that have an odd geodesic
+  below t gives
+  - t = 0.05 (n = 48): MAE change **-1.97** [-2.25, -1.69], exactly-right share +0.50;
+  - t = 0.3 (n = 2,072): **-1.00** [-1.06, -0.95], +0.36; t = 0.5 (n = 3,642): -0.90, +0.37
+    (the agent counts 2,094 at t = 0.3; my filter needs all geodesics below 1.5 to be among the 5 stored);
+  - flipped sign: +1.6 to +2.5 *worse*; even-linking-only: no change. The stated sign is right.
+  **Parity (the odd-linking hypothesis) is supported, but it is not a clean switch.** On the strictest
+  stratum (knots having both parities below t, where the parity label changes the prediction),
+  MAE change for true parity / ungated / parity shuffled / even-only:
+  t = 0.5 (n = 308): -0.53 / -0.35 / -0.21 / +0.15; t = 1.0 (n = 2,997): -0.34 / -0.23 / -0.05 /
+  +0.32; at t = 0.3 (n = 74) gating and no gating tie (-0.44 vs -0.42) and only the shuffle is
+  clearly worse (-0.03). (The agent's wider stratum gives larger gaps, -0.86 vs -0.44 at t = 0.5; I
+  use my stricter numbers.)
+  **On typical knots the correction does almost nothing.** In the unenriched generators
+  (uniform + reduced words, 10,639 knots) only 1.6% have an odd geodesic below 0.5; the odd-gated
+  correction is neutral up to t = 0.5, harmful from t = 0.75 (MAE +0.03 at t = 1.0, +0.13 and exactly-right
+  share -6 points at t = 1.5), while the ungated sum helps slightly (-0.03 to -0.04 against a base
+  MAE of 1.08, exactness +2 to +3 points). The agent also reports (not re-checked) that
+  even-linking short geodesics carry a bounded shift of about -sign(kappa) x 1 and that a
+  parameter-free rule using it beats the odd-gated rule on held-out knots from its own generator;
+  that rule was chosen after seeing the data and needs a derivation and a second generator.
+  **Reading.** The theorem's correction is a quantitatively accurate predictor (R^2 about 0.7,
+  fitted coefficient 0.94-1.14) in the regime it describes, which is rare in the data; it cannot by
+  itself explain the network's short-geodesic gain on typical knots (compare Exp 3: about 29%).
+  Limits: a finite-size usefulness test, not a test of the bound; the theorem-scale (t = 0.05)
+  evidence is 48 knots from enriched generators; floating-point geodesic lists; braid closures only;
+  the released knots' linking numbers are not available, so the population of the Nature file is
+  not tested directly. Not yet done: give a network the odd-gated term as an input on the fresh
+  data and compare with a parity-shuffled control (the ML-side test).
 - **Mirror symmetry verified from the data alone** (`mirror_check.py`, coordinator). The mirror
   map `tau` negates exactly three features: Re(meridional translation), Chern-Simons, and
   Im(complex length of the shortest geodesic). For **22,774 of the 70,842 distinct feature
@@ -262,8 +301,10 @@ split type and weighting measured, early-stopping rule not yet varied, once-each
 yet reported. Item 2 is run (exp 5): the Nature top-3 ranking is **not** an artefact of under-training
 (stable in 8 of 8 seeds from 100 to 60,000 steps); the mismatch between attribution (gradient, permutation, also at
 group level) and information (exp 6) is now established with an exact ground-truth case (cusp volume). Item 3 has a first positive test (one theorem-derived scalar
-recovers about 29% of the short-geodesic gain; control passes) but the theorem's own hypotheses
-(odd linking number, geodesics below eps/2) cannot be tested on the released file. Item 4 is
+recovers about 29% of the short-geodesic gain; control passes) and the theorem's own hypotheses
+were then tested on 21,119 fresh SnapPy knots (exp 7): the odd-gated correction is accurate where it
+applies (R^2 about 0.7, right sign, parity matters) but that regime is about 1.6% of typical knots, so
+it does not explain the typical short-geodesic gain. Item 4 is
 done at 8 seeds with both weightings (robust at full data; small-data advantage not established).
 
 **4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
