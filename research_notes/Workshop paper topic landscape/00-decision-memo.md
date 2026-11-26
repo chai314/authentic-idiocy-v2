@@ -111,6 +111,36 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   quantities (such as geodesic linking numbers) that are not columns of the released file.
   Caveat: different split sizes from exp 1, so the two tables are not directly comparable to
   the decimal.
+- **Exp 3 (the theorem's correction term; script `exp3_kappa.py`).** Theorem 1.3 of arXiv
+  2111.15323 says `sigma(K)` differs from `slope(K)/2 - sum kappa(tw(g))` by at most `c4 vol(K)`,
+  the sum running over geodesics `g` shorter than `eps/2` with ODD linking number with K;
+  `tw(g)` is the twisting parameter of the complex length (Def. 1.2) and `kappa` the explicit
+  recursion of Def. 4.2 (we implemented both from the paper and checked the recursion on
+  T(2,3), T(2,5), T(3,4)). Heuristic feature: `kappa~ = kappa(tw(shortest geodesic))`, with **no
+  parity gating** (linking numbers are not in the released file, and the theorem's `eps/2` is far
+  below the shortest-geodesic length of most knots), so this is a test of the mechanism, not of
+  the theorem's hypotheses. About 91% of rows get `tw = (+-2, 1)`, i.e. `kappa~ = -+1`, a sign
+  flag of Im(complex length).
+  - Without any learning, `corr(sigma - slope/2, -kappa~)` is **+0.72** for the shortest decile
+    range of the shortest-geodesic length (Re cl in [0.05, 0.48]), +0.61 for [0.48, 0.72], +0.29,
+    +0.16, and **-0.26** for the longest range [1.25, 2.30]; +0.31 over all rows. The effect is
+    strongest where the theorem says it should be and reverses where it does not apply.
+  - Gradient-boosted residual regression, 5 grouped splits (mean +/- sd): cusp 3 only R^2 0.546,
+    acc 89.1 +/- 1.2; **+ kappa~: R^2 0.588 +/- 0.024, acc 90.5 +/- 0.7**; + shuffled kappa~
+    (control): 0.547, 89.2; + raw short-geodesic features: 0.692, 93.8 +/- 0.5; raw + kappa~:
+    0.693, 94.0. So one theorem-derived scalar recovers about 29% of the raw short-geodesic gain
+    (R^2 and accuracy alike), the shuffled control gives nothing, and kappa~ adds nothing once
+    the raw features are present. The remaining ~70% is not explained by this scalar; candidates
+    are parity gating by linking number, the sum over several geodesics, and the dependence on
+    length. Those need fresh SnapPy data with linking numbers (full-paper extension).
+- **Mirror symmetry verified from the data alone** (`mirror_check.py`, coordinator). The mirror
+  map `tau` negates exactly three features: Re(meridional translation), Chern-Simons, and
+  Im(complex length of the shortest geodesic). For **22,774 of the 70,842 distinct feature
+  vectors (32.1%) the vector `tau x` is also in the file, and in 22,774 of 22,774 cases its
+  signature is exactly `-sigma`**. Negating any other subset of those features, or Im(mu) instead
+  of Re(mu), gives about zero matches. Hence 68% of rows lack their mirror partner, and
+  mirror augmentation is an exactly labelled doubling of the data (note: it creates signature -14
+  examples from the signature 14 knots).
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
