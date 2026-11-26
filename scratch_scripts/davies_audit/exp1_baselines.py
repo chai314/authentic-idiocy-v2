@@ -19,8 +19,11 @@ import torch
 import torch.nn as nn
 from sklearn.model_selection import GroupShuffleSplit
 
-torch.set_num_threads(4)
+torch.set_num_threads(int(sys.argv[5]) if len(sys.argv) > 5 else 4)
 csv, out_path, n_seeds = sys.argv[1], sys.argv[2], int(sys.argv[3])
+# optional argv[4]: comma-separated jobs like "group:2,row:0" (run only these); argv[5]: torch threads
+jobset = None if len(sys.argv) <= 4 or sys.argv[4] == "all" else {
+    (j.split(":")[0], int(j.split(":")[1])) for j in sys.argv[4].split(",")}
 
 df = pd.read_csv(csv, index_col=0)
 feat17 = [c for c in df.columns if c != "signature"]
@@ -123,6 +126,8 @@ t0 = time.time()
 plan = [("group", ["MLP17", "MLP3", "MLP17+slope", "MLPslope"]), ("row", ["MLP17", "MLP3"])]
 for protocol, models in plan:
     for seed in range(n_seeds):
+        if jobset is not None and (protocol, seed) not in jobset:
+            continue
         tr, va, te = make_split(protocol, seed)
         a1, (a2, b2) = fit_rules(tr)
         rec = {"protocol": protocol, "seed": seed, "n_train": len(tr), "n_test": len(te)}
@@ -150,6 +155,8 @@ for protocol, models in plan:
               "  ".join(f"{k}={rec[k]['acc']:.4f}" for k in ["rule0_uncalibrated", "rule1", "rule2"] + models), flush=True)
         json.dump(results, open(out_path, "w"), indent=1)
 
+if jobset is not None:
+    sys.exit(0)  # partial run: merge outputs with summarize_exp1.py
 # summary with paired differences against rule1 (calibrated, 1 parameter)
 print("\n=== SUMMARY (test accuracy, mean +/- sd over seeds) ===")
 for protocol, models in plan:

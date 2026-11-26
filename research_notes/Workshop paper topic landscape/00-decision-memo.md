@@ -1,8 +1,7 @@
 # Decision memo v2: the problem we will work on (2026-11-26, after the novelty check)
 
 Supersedes v1. Evidence is cited from the notes in this folder and from our own runs. Anything
-not marked VERIFIED is a second-hand claim. Numbers marked INTERIM come from an experiment that
-is still running (2 of 5 seeds done).
+not marked VERIFIED is a second-hand claim. Final numbers are from our own 5-seed runs.
 
 ## 1. The problem
 
@@ -62,23 +61,32 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
 - Other notebook pitfalls, VERIFIED in its source: output layer one unit short (cell 4); early
   stopping returns the worse parameters after the first validation rise (cell 6); default
   random row split.
-- **INTERIM** test accuracy on a *grouped* split (all copies of a feature vector on the same
-  side; test rows counted with multiplicity), seeds 0 and 1, our network = 3x300 sigmoid, Adam
-  1e-3, batch 64, best-parameter early stopping:
+- **FINAL (5 seeds)** test accuracy, our network = 3x300 sigmoid, Adam 1e-3, batch 64,
+  best-parameter early stopping, up to 40 epochs; features standardised with training
+  statistics; mean +/- sd over seeds; "diff" = paired difference to the calibrated rule with a
+  95% interval (t, 4 degrees of freedom). Script: `scratch_scripts/davies_audit/exp1_baselines.py`.
 
-  | model | seed 0 | seed 1 |
-  |---|---|---|
-  | uncalibrated rule (slope / 2) | 0.770 | 0.738 |
-  | calibrated one-parameter rule | 0.862 | 0.836 |
-  | network, slope only | 0.855 | 0.831 |
-  | network, 3 cusp features | 0.891 | 0.854 |
-  | network, 17 features | 0.942 | 0.944 |
-  | network, 17 features + slope | 0.945 | 0.943 |
+  | model | grouped split (no leakage) | diff vs rule | random row split (leaky) |
+  |---|---|---|---|
+  | uncalibrated rule (slope / 2) | 73.5 +/- 3.5 | | 73.8 |
+  | calibrated one-parameter rule | 84.2 +/- 2.2 | | 84.6 |
+  | network, slope only | 82.6 +/- 2.4 | -1.5 +/- 1.1 | |
+  | network, 3 cusp features | 85.9 +/- 3.1 | +1.8 +/- 1.8 | 91.8 |
+  | network, 17 features | **93.9 +/- 0.5** | **+9.8 +/- 2.5** | 96.6 |
+  | network, 17 features + slope | 94.1 +/- 1.2 | +9.9 +/- 1.5 | |
 
-  Reading: the slope alone gives about 83-86%; the network on the 3 cusp features is a few
-  points above that; the full network is about 8-10 points above the rule, and adding the slope
-  as an input does not help it. This falsifies our own earlier prediction (v1) for the full
-  feature set. Final 5-seed numbers with paired differences will replace this table.
+  Every model and rule is within +-2 of the true signature on essentially all test rows
+  (matching the Nature paper's "no error beyond +-2").
+  Leakage: on the random row split 76.4% of test rows have a training duplicate; the 17-feature
+  network gets 99.2% on those rows and 88.4% on the rest. Leakage inflates the cusp-only network
+  by about 6 points and the full network by about 3 points.
+  Reading: the slope carries about 84%; **within the three cusp features the network adds
+  little (+1.8, interval touches 0) and on the slope alone it is worse than the rule; the full
+  network is clearly better (+9.8) and the slope as an extra input adds nothing.** This falsifies
+  our v1 prediction for the full feature set and sharpens Q2: the extra accuracy comes from the
+  other 14 features. Caveats: the grouped test set counts each vector with its multiplicity, so
+  single high-multiplicity vectors move the numbers (note the +-2-3 point seed spread for the
+  rule and the cusp-only network); a once-each weighting must be reported next to it.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
