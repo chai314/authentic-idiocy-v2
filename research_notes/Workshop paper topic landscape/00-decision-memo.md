@@ -1,132 +1,148 @@
-# Decision memo: the problem we will work on (2026-11-26)
+# Decision memo v2: the problem we will work on (2026-11-26, after the novelty check)
 
-Status: proposal for the owner to approve. Evidence is cited from the notes in this folder and
-from our own checks. Anything not marked VERIFIED is a second-hand claim.
+Supersedes v1. Evidence is cited from the notes in this folder and from our own runs. Anything
+not marked VERIFIED is a second-hand claim. Numbers marked INTERIM come from an experiment that
+is still running (2 of 5 seeds done).
 
 ## 1. The problem
 
 The Nature 2021 paper by Davies et al. ("Advancing mathematics by guiding human intuition with
 AI", Nature 600, 70-74) is the standard example of AI-guided mathematical discovery. In its knot
 experiment a network predicts the **signature** of a hyperbolic knot from 17 geometric
-invariants; saliency points at three features (longitudinal translation, real and imaginary
-part of meridional translation); a human combines them into the **natural slope**
-`Re(lambda/mu)`, and the authors prove `|2 sigma - slope| <= c * vol * inj^-3` (Geometry &
+invariants; saliency singles out three cusp features (longitudinal translation, real and
+imaginary part of the meridional translation); a human combines them into the **natural slope**
+`Re(lambda/mu)`; the authors prove `|2 sigma - slope| <= c * vol * inj^-3` (Geometry &
 Topology 28, 2024, arXiv 2111.15323).
 
-**Question.** What does the network add beyond what a human-derived formula already gives, and
-can its attributions be trusted? Reproduce the experiment from scratch, audit it with
-leak-free splits and calibrated baselines, then add mathematically principled models and tests
-that the original study did not run.
+**Question (v2).** Does the "the three salient features carry the signal" story survive proper
+training and leak-free evaluation? Concretely:
 
-## 2. Why this fits the four "brownie point" criteria
+- **Q1 Reconcile.** Published accuracies on this one CSV range from 78% (Nature) to 96% (arXiv
+  2611.10186). Which of protocol (duplicate leakage, how the test set is weighted), training
+  (early stopping) and model size explains the range? Give one leak-free protocol.
+- **Q2 Decompose.** What does a well-trained network use *beyond* the natural slope? Is the
+  Nature saliency ranking an artefact of under-training? Do the extra features match the
+  correction terms of the paper's refined theorem (short-geodesic terms)? This is the
+  mathematical core.
+- **Q3 Symmetry.** The signature is odd under mirror image. Does a mirror-odd model gain sample
+  efficiency, and how large is the oddness violation of the plain network?
 
-| criterion | how this fits |
+## 2. What the novelty check changed (honest summary)
+
+A researcher ran 102 arXiv queries, 13 abstract-field sweeps and 27 web searches (notes:
+`novelty-check-knot-audit.md`). No forward-citation index was reachable, so this is not
+exhaustive.
+
+| earlier claim | verdict now |
 |---|---|
-| Mathematical ML | signature is odd under mirror image, so a Z2-odd (equivariant) model is natural; the paper's theorem makes quantitative predictions we can test; attribution is checked against a known ground truth |
-| Original work beyond a workshop | audit + equivariance + theory-aligned out-of-distribution tests + extremal search for the constant `c` give a path to a full paper (TMLR first, then ICLR/AISTATS) |
-| Knot theory + ML | signature, hyperbolic geometry, cusp geometry, SnapPy-generated data |
-| Base paper in a reputed journal | Nature 2021 (ML experiment) and Geometry & Topology 2024 (proofs) |
+| Swapped Re/Im labels in the notebook and figure | **Already published**: footnote 14 of arXiv 2611.10186 (NeurIPS 2026, 6 Nov 2026). We confirmed it independently in the notebook source and on the data; we cite that paper and do not claim it |
+| Calibrated slope rule ties the network | **True only within the 3 cusp features.** The 17-feature network is clearly better on leak-free splits (see 3). Nature's own text already says a linear slope model gets 78% |
+| Duplicates leak the standard split | Probably novel for this dataset (nobody reports it; two papers use random row splits on this CSV) |
+| Attribution reliability | Partly done (the Nature paper retrains 10 times; 2611.10186 compares ranking methods); a stability study with corrected labels and a well-trained network is still open |
+| Mirror-odd model | Probably novel |
+| Theory-aligned shift; search for the constant `c` | Partly done by the original authors / highest scooping exposure; treat as outlook |
 
-It does not overlap with the lattice-knot project in `srinjoysom11/-K-NOT_THEORY`.
+Closest competitors, all re-using this CSV: 2611.10186 (Phan et al., NeurIPS 2026; interpretable
+additive networks; 95.8%; random row split; does not mention duplicates), 2502.02417 (92.3%),
+2404.19756 (KAN, 81.6%), and Davis, 2112.04324 (a critique without data). Scooping risk:
+moderate.
 
 ## 3. What we verified ourselves (released DeepMind CSV, 243,746 rows)
 
-Script: `scratch_scripts/davies_audit/verify_dataset.py`. Data came from the official repository
+Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
 `google-deepmind/mathematics_conjectures` (data licence CC BY 4.0 per its README).
 
-- Only **70,842 distinct feature vectors** exist; duplicated vectors never have conflicting
-  signatures; all signatures are even; 14 classes from -12 to 14. VERIFIED.
-- Under a random row-level split (like the released notebook's), **76.5% of test rows have an
-  exact duplicate in the training set**. VERIFIED.
-- The natural slope correlates with the signature at **r = 0.973**. VERIFIED.
-- On a duplicate-free (grouped) split, rounding `a * slope` to an even integer reaches
-  **84.7% +/- 0.6** (3 seeds; `a` fitted on training groups only, `a` = 0.422); the
-  uncalibrated rule (slope / 2) reaches **74.1% +/- 1.5**. VERIFIED. Note: another researcher
-  measured 82.6% for a similar rule, so the number is sensitive to quantisation and clipping
-  choices. We must fix one protocol and report it.
-- **Not verified:** the network's own accuracy (second-hand: about 78-82%); the researcher's
-  scikit-learn replica gave 80.5-82.0% on duplicate-free splits, but we have no matching run of
-  our own yet. Our gradient-boosting baselines were unstable (41-48%) and are discarded.
+- Only **70,842 distinct feature vectors**; duplicates never have conflicting signatures; all
+  signatures even; 14 classes from -12 to 14. VERIFIED.
+- Under a random row split like the notebook's, **76.5% of test rows have an exact duplicate in
+  training**. VERIFIED (a researcher measured 76.9-77.2%).
+- The natural slope correlates **r = 0.973** with the signature. VERIFIED.
+- The data columns are consistent with their names (swapping them gives r = -0.002); the
+  notebook's display-name table (code cell 3) exchanges the two labels. VERIFIED.
+- Other notebook pitfalls, VERIFIED in its source: output layer one unit short (cell 4); early
+  stopping returns the worse parameters after the first validation rise (cell 6); default
+  random row split.
+- **INTERIM** test accuracy on a *grouped* split (all copies of a feature vector on the same
+  side; test rows counted with multiplicity), seeds 0 and 1, our network = 3x300 sigmoid, Adam
+  1e-3, batch 64, best-parameter early stopping:
+
+  | model | seed 0 | seed 1 |
+  |---|---|---|
+  | uncalibrated rule (slope / 2) | 0.770 | 0.738 |
+  | calibrated one-parameter rule | 0.862 | 0.836 |
+  | network, slope only | 0.855 | 0.831 |
+  | network, 3 cusp features | 0.891 | 0.854 |
+  | network, 17 features | 0.942 | 0.944 |
+  | network, 17 features + slope | 0.945 | 0.943 |
+
+  Reading: the slope alone gives about 83-86%; the network on the 3 cusp features is a few
+  points above that; the full network is about 8-10 points above the rule, and adding the slope
+  as an input does not help it. This falsifies our own earlier prediction (v1) for the full
+  feature set. Final 5-seed numbers with paired differences will replace this table.
+- Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
+  split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
+  rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
+  alone score 25.6%; adding Im(short geodesic) to the cusp features gives +2.5 points, torsion
+  degree +1.3, Re(short geodesic) +0.8 (one seed). **Test-set weighting matters** (multiplicity
+  vs once-each) and must be reported both ways.
+- **Nature Methods read in full** (SI unreachable): a linear model on the slope alone also
+  reaches 78%; error bars only from 10 retrainings; split sizes, steps, learning rate and batch
+  size not stated; saliency is the mean absolute gradient of the loss (Eq. 3), while the main
+  text says "derivative of outputs".
 - A guess we tested and **rejected**: the injectivity-radius column is not simply half the real
-  part of the shortest geodesic (fails by up to 0.32 on some rows). SnapPy 3.3.2 has no
-  injectivity-radius method, so computing that feature on fresh knots is an open technical risk.
+  part of the shortest geodesic. SnapPy 3.3.2 has no injectivity-radius method, so computing it
+  on fresh knots is a technical risk (matters only for the full-paper extension).
 
-**Verified by reading the official notebook source** (`google-deepmind/mathematics_conjectures`,
-`knot_theory.ipynb`) and by our own test:
+## 4. Plan and falsifiable predictions
 
-- **Swapped display labels.** The notebook's display-name table (code cell 3) labels the column
-  `meridinal_translation_imag` as "Re(Meridional translation)" and `meridinal_translation_real`
-  as "Im(Meridional translation)". The data columns themselves are correct: using them as named,
-  the slope correlates r = +0.973 with the signature, and with the two swapped r = -0.002
-  (script: `scratch_scripts/davies_audit/`, run by the coordinator). The notebook's own slope
-  function (cell 11) also uses them as named. So the saliency plot's labels for these two
-  features are exchanged. The Nature paper's Fig. 3a labels its top bar "Im(Meridional
-  translation)", which is consistent with that swapped table (the replica's most salient column is
-  the one named `...real`). We have not seen the Supplementary Information, so we cannot say
-  whether the printed figure itself was made from that table.
-- **Output layer one unit short.** The last layer has `(max - min) / 2` units, but there are
-  `(max - min) / 2 + 1` signature classes (cell 4).
-- **Early stopping returns the worse parameters.** The loop returns the current parameters at the
-  step where validation loss first rose, not the best ones (cell 6).
-- **Split.** Default 75% / 12.5% / 12.5% random row split (cell 3), so duplicates leak (see above).
-- Notebook comments say test accuracy "should be in the low 80%s"; the paper says 78%.
+1. **Protocol study (Q1).** Grid over split type (row / grouped / once-each), early stopping rule
+   (notebook-style vs best-parameters), model size, 5+ seeds; paired differences with intervals.
+   Prediction: split type shifts accuracy by a few points, under-training by more than ten.
+2. **Saliency vs training (Q2).** Reproduce the notebook's saliency on an under-trained network,
+   then on a well-trained one, with corrected labels; track the ranking over epochs; add
+   permutation and drop-column importance. Prediction: the top-3 cusp ranking appears only
+   while the network is under-trained; short-geodesic and torsion features rise with training.
+3. **Theory link (Q2).** Regress the residual `2 sigma - slope` on the features of the refined
+   theorem's correction term (arXiv 2111.15323, Thm 1.3, to be read in full); test whether
+   slope + correction reproduces the network's extra accuracy.
+4. **Mirror-odd model (Q3).** Derive and verify with SnapPy how mirroring acts on the 17 features;
+   odd parametrisation `f(x) - f(mirror x)`, augmentation, oddness-violation diagnostic,
+   sample-efficiency curves.
 
-**Verified by reading the Nature Methods in full** (Supplementary Information not readable):
-the paper itself reports that a **linear model on the slope alone also reaches 78%**, the same
-as the network, and says the three-feature network reaches "the same level"; the only error
-bars are 95% intervals over 10 retrainings; the train/validation/test split, number of steps,
-learning rate and batch size are not stated in the main text or Methods; saliency is the mean
-absolute gradient of the **loss** (Eq. 3), while the main text says "derivative of outputs".
-Dataset construction: Regina census up to 16 crossings (about 1.7 million knots) and
-`random_link` diagrams with 80 crossings (about 1 million, de-duplicated); the released CSV is a
-much smaller, heavily duplicated file (reason unexplained).
+**4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
+depth, a second target (slice genus or s-invariant), the theorem-aligned shift on fresh SnapPy
+data, and the search for the constant `c`.
 
-**Researcher findings not re-checked by us:** each split is standardised with its own
-statistics; the dataset is not mirror-closed (about 32% of distinct rows have their mirror image
-present); the theorem's bound is vacuous on most rows of this dataset (median bound about 41
-against a spacing of 4 between admissible values of 2 sigma), so the released data barely probes
-the regime where the theorem matters.
+## 5. Why this fits the four "brownie point" criteria
 
-## 4. Research questions (each falsifiable)
+| criterion | how |
+|---|---|
+| Mathematical ML | mirror symmetry (Z2-odd models); testing a proved inequality's correction term against what a network learns; attribution against a known ground truth |
+| Original work, beyond a workshop | reconciled evaluation protocol plus a mathematical explanation of what the network learns; a route to TMLR first, then ICLR/AISTATS |
+| Knot theory + ML | signature, hyperbolic and cusp geometry, SnapPy-generated data |
+| Base paper in a reputed journal | Nature 2021 (experiment) and Geometry & Topology 2024 (proofs) |
 
-1. **Baselines and leakage.** With duplicate-free splits and 5+ seeds, does the MLP beat a
-   calibrated one- or two-parameter slope rule? Prediction: it does not, by more than noise.
-2. **Attribution reliability.** Do saliency rankings stay the same across seeds, architectures,
-   normalisation and attribution methods (gradient, integrated gradients, permutation,
-   drop-column)? Prediction: the top feature is stable, ranks 2-3 are not.
-3. **Mirror-odd models.** Does enforcing `f(mirror(x)) = -f(x)` improve sample efficiency, and
-   how large is the oddness violation of the plain MLP? Needs the exact action of mirroring on
-   the 17 features (to be derived and checked with SnapPy).
-4. **Theory-aligned shift.** Train on low volume or large injectivity radius, test on the
-   opposite regime; does the error scale like the theorem and Conjecture 7.4 predict
-   (square root of volume)? Needs fresh SnapPy data (about 0.33 s per knot while the machine
-   was loaded; roughly 4-5 core-hours for 50,000 knots, to be re-timed on a quiet machine).
-
-## 5. Scope
-
-- **4-page workshop version:** questions 1-3 plus a short pitfalls list; 5 seeds, confidence
-  intervals, one CPU-only pipeline.
-- **Full paper:** add question 4, extremal search for the constant `c` and for Conjecture 7.4,
-  symbolic regression of the residual, and a second target (slice genus or s-invariant).
+It does not overlap with the lattice-knot project in `srinjoysom11/-K-NOT_THEORY`.
 
 ## 6. Risks
 
-- Novelty is "probably novel", based on web searches without a forward-citation index. Two
-  prior works touch parts of it: Davis (arXiv 2112.04324, a qualitative critique) and the KAN
-  paper (arXiv 2404.19756, a small symbolic model at 81.6%). Re-run the search in the week we
-  submit; an active group publishes repeatedly in this area.
-- The original JAX notebook has not been executed (we read its source). The Nature main text
-  and Methods have been read; the Supplementary Information and Peer Review File could not be
-  reached (blocked host), and they hold the split sizes and the short-geodesic theorem.
-- Result could be a clean null (the network adds nothing). That is still publishable as an
-  audit, but the framing must say so honestly.
-- Disclosure: ICLR 2027 and ICML 2026 require an AI-use disclosure; we must disclose the use of
-  an AI coding assistant and rerun every reported experiment ourselves.
+- Competitors re-use the same CSV (above). Mitigation: frame the paper as an audit plus a
+  mathematical explanation, cite 2611.10186 for the label swap, repeat the searches in the week
+  of submission.
+- Part of the story (well-trained networks reach 92-96%) is already visible in 2611.10186 and
+  2502.02417; our contribution must be the leak-free protocol, the decomposition and the theory
+  link, not the accuracy number.
+- Q2's prediction may fail (the cusp ranking may persist); that is then a clean negative result
+  about robustness, still reportable.
+- The original JAX notebook has not been executed (we read its source); the Nature
+  Supplementary Information could not be reached.
+- Disclosure: ICLR 2027 (and ICML) require an AI-use disclosure section; formulating math claims
+  and assisting proofs are listed as required items. We must disclose the use of an AI coding
+  assistant and rerun every reported experiment ourselves.
 
 ## 7. What we need from the owner
 
-1. Approve (or redirect) this problem.
-2. The Nature **Supplementary Information** and **Peer Review File** (PDFs `41586_2021_4086_MOESM1_ESM.pdf`
-   and `..._MOESM2_ESM.pdf` on the article page; their host is blocked here). We need the
-   split sizes, training details and the short-geodesic version of the theorem.
-3. Optional: free-tier GPU access is not required for questions 1-3.
+1. Redirect if you prefer another problem; otherwise we execute this plan.
+2. The Nature **Supplementary Information** and **Peer Review File** (PDFs
+   `41586_2021_4086_MOESM1_ESM.pdf` and `..._MOESM2_ESM.pdf` on the article page; their host is
+   blocked here): split sizes, training details, short-geodesic theorem.
