@@ -87,6 +87,30 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   other 14 features. Caveats: the grouped test set counts each vector with its multiplicity, so
   single high-multiplicity vectors move the numbers (note the +-2-3 point seed spread for the
   rule and the cusp-only network); a once-each weighting must be reported next to it.
+- **Exp 2 (residual by feature group; 5 grouped splits, 75/25, no validation split).** Script:
+  `scratch_scripts/davies_audit/exp2_residual.py`. A gradient-boosted regressor predicts the
+  residual `r = 2 sigma - slope` from a feature set; then `sigma_hat = even_round((slope + r_hat)/2)`.
+
+  | features | R^2 of r (test) | accuracy |
+  |---|---|---|
+  | calibrated slope rule (no learning) | n/a | 84.5 +/- 0.6 |
+  | cusp 3 only | 0.546 | 89.1 +/- 1.2 |
+  | cusp 3 + short geodesic (Re, Im) + injectivity radius | **0.692** | **93.8 +/- 0.5** |
+  | cusp 3 + torsion degrees | 0.584 | 90.2 +/- 0.9 |
+  | cusp 3 + Chern-Simons / cusp volume / volume / symmetry | 0.544-0.560 | 89.0-89.5 |
+  | all 17 | 0.711 | 94.8 +/- 0.2 |
+
+  Reading: (i) almost all of the full model's gain over the cusp features comes from the
+  **short-geodesic group** (93.8 of 94.8); torsion adds about 1 point; the other groups add
+  nothing. This matches the structure of the refined theorem of arXiv 2111.15323, whose
+  correction term is built from short geodesics (to be confirmed against its Thm 1.3). (ii) The
+  three cusp features alone carry a learnable correction worth +4.6 points when the learner is a
+  residual regressor, versus +1.8 for the MLP classifier in exp 1: **"the network adds little
+  within the cusp features" depends on the learner** and must be stated with that qualifier.
+  (iii) About 30% of the residual variance stays unexplained; the theorem's correction uses
+  quantities (such as geodesic linking numbers) that are not columns of the released file.
+  Caveat: different split sizes from exp 1, so the two tables are not directly comparable to
+  the decimal.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
