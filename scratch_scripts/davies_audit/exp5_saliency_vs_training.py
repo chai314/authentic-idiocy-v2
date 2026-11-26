@@ -69,6 +69,26 @@ def permutation_importance():
     return out
 
 
+GROUPS = {"cusp3": ["longitudinal_translation", "meridinal_translation_real", "meridinal_translation_imag"],
+          "short geodesic+inj": ["short_geodesic_real_part", "short_geodesic_imag_part", "injectivity_radius"],
+          "torsion": ["hyperbolic_adjoint_torsion_degree", "hyperbolic_torsion_degree"],
+          "volume": ["volume"], "Chern-Simons": ["chern_simons"], "cusp volume": ["cusp_volume"],
+          "symmetry": [c for c in feat17 if c.startswith("Symmetry")]}
+
+
+def group_permutation_importance():
+    """Shuffle all features of a group JOINTLY (same row permutation) and report the validation-accuracy drop."""
+    base = acc(perm_rows)
+    out, g = {}, torch.Generator().manual_seed(seed + 7)
+    for name, cols in GROUPS.items():
+        j = [feat17.index(c) for c in cols]
+        xs = Zt[perm_rows].clone()
+        xs[:, j] = xs[torch.randperm(len(xs), generator=g)][:, j]
+        with torch.no_grad():
+            out[name] = base - float((net(xs).argmax(1) == yt[perm_rows]).float().mean())
+    return out
+
+
 rows, t0, step = [], time.time(), 0
 Ztr, ytr = Zt[tr], yt[tr]
 while step < checkpoints[-1]:
@@ -81,7 +101,7 @@ while step < checkpoints[-1]:
     if step in checkpoints:
         net.eval()
         rec = {"seed": seed, "step": step, "val_acc": acc(va), "test_acc": acc(te),
-               "saliency": saliency(), "perm_importance": permutation_importance(), "features": feat17}
+               "saliency": saliency(), "perm_importance": permutation_importance(), "group_perm_importance": group_permutation_importance(), "features": feat17}
         rows.append(rec)
         top3 = [feat17[i] for i in np.argsort(rec["saliency"])[::-1][:3]]
         print(f"[{time.time()-t0:5.0f}s] seed {seed} step {step:6d} val={rec['val_acc']:.4f} test={rec['test_acc']:.4f} top3(saliency)={top3}", flush=True)

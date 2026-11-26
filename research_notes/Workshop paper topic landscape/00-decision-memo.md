@@ -188,6 +188,28 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
     the clean test (add-one-group with the MLP) is still to run. If it holds, it is a concrete
     case where gradient and permutation attribution point at a feature that carries no extra
     information while missing the one that does.
+- **Exp 6 (information test with the same MLP; 6 seeds; `exp6_group_ablation_mlp.py`,
+  `summarize_exp6.py`).** Paper-style network, grouped splits, best-parameter early stopping; add one
+  feature group to the 3 cusp features, or drop one group from all 17. Test accuracy in points,
+  mean over 6 seeds; differences paired by seed with 95% intervals (t, 5 degrees of freedom).
+  Once-each weighting (stable; each distinct vector counted once):
+
+  | group | added to cusp 3 | dropped from all 17 |
+  |---|---|---|
+  | (reference) | cusp 3 = 82.05 | all 17 = 88.92 |
+  | short geodesic (Re, Im) + injectivity radius | **+5.12 +/- 0.57** | **-4.15 +/- 0.70** |
+  | torsion degrees | +1.31 +/- 0.45 | -1.65 +/- 0.57 |
+  | volume | +0.72 +/- 0.20 | -0.78 +/- 0.59 |
+  | Chern-Simons | +0.10 +/- 0.45 | not run |
+  | cusp volume | -0.04 +/- 0.23 | not run |
+
+  Under the multiplicity weighting the same ordering holds but the intervals are wide (short
+  geodesic +5.4 +/- 2.9 added, -1.2 +/- 2.1 dropped; torsion +2.3 +/- 2.4 and -2.0 +/- 1.9),
+  because a few high-multiplicity vectors dominate the test set. Reading: for the MLP too, the
+  short-geodesic group carries by far the most information beyond the cusp features, torsion
+  comes second, volume adds under one point and Chern-Simons and cusp volume nothing. This
+  agrees with the boosted-regressor result of exp 2 and rules out that exp 2's ordering was a
+  learner artefact.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
