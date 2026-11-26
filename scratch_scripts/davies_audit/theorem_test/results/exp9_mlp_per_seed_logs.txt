@@ -1,0 +1,32 @@
+[  22s] seed 0 A base                         all=0.8608 unenr=0.9183 odd<0.5=0.7122 epochs=25
+[  39s] seed 0 B base+odd-gated sums          all=0.8892 unenr=0.9299 odd<0.5=0.7860 epochs=34
+[  52s] seed 0 C base+ungated sums            all=0.8602 unenr=0.9241 odd<0.5=0.6996 epochs=25
+[  63s] seed 0 D base+parity-shuffled sums    all=0.8561 unenr=0.9164 odd<0.5=0.6942 epochs=25
+[  29s] seed 1 A base                         all=0.8649 unenr=0.9206 odd<0.5=0.7102 epochs=38
+[  41s] seed 1 B base+odd-gated sums          all=0.8791 unenr=0.9250 odd<0.5=0.7462 epochs=25
+[  57s] seed 1 C base+ungated sums            all=0.8687 unenr=0.9206 odd<0.5=0.7102 epochs=38
+[  73s] seed 1 D base+parity-shuffled sums    all=0.8703 unenr=0.9194 odd<0.5=0.7254 epochs=38
+[  21s] seed 2 A base                         all=0.8470 unenr=0.9126 odd<0.5=0.6529 epochs=23
+[  39s] seed 2 B base+odd-gated sums          all=0.8864 unenr=0.9288 odd<0.5=0.7711 epochs=38
+[  55s] seed 2 C base+ungated sums            all=0.8716 unenr=0.9220 odd<0.5=0.7205 epochs=38
+[  64s] seed 2 D base+parity-shuffled sums    all=0.8552 unenr=0.9201 odd<0.5=0.6754 epochs=23
+[  32s] seed 3 A base                         all=0.8672 unenr=0.9195 odd<0.5=0.7356 epochs=45
+[  49s] seed 3 B base+odd-gated sums          all=0.8886 unenr=0.9226 odd<0.5=0.7898 epochs=35
+[  67s] seed 3 C base+ungated sums            all=0.8690 unenr=0.9232 odd<0.5=0.7215 epochs=39
+[  79s] seed 3 D base+parity-shuffled sums    all=0.8564 unenr=0.9151 odd<0.5=0.6900 epochs=26
+[  21s] seed 4 A base                         all=0.8769 unenr=0.9255 odd<0.5=0.7523 epochs=40
+[  40s] seed 4 B base+odd-gated sums          all=0.8968 unenr=0.9335 odd<0.5=0.8105 epochs=40
+[  59s] seed 4 C base+ungated sums            all=0.8814 unenr=0.9255 odd<0.5=0.7355 epochs=40
+[  74s] seed 4 D base+parity-shuffled sums    all=0.8757 unenr=0.9225 odd<0.5=0.7430 epochs=32
+[  14s] seed 5 A base                         all=0.8612 unenr=0.9147 odd<0.5=0.7378 epochs=29
+[  28s] seed 5 B base+odd-gated sums          all=0.8829 unenr=0.9209 odd<0.5=0.7940 epochs=31
+[  42s] seed 5 C base+ungated sums            all=0.8681 unenr=0.9203 odd<0.5=0.7360 epochs=29
+[  57s] seed 5 D base+parity-shuffled sums    all=0.8552 unenr=0.9073 odd<0.5=0.7060 epochs=32
+[  14s] seed 6 A base                         all=0.8634 unenr=0.9119 odd<0.5=0.7207 epochs=28
+[  29s] seed 6 B base+odd-gated sums          all=0.8905 unenr=0.9201 odd<0.5=0.8138 epochs=32
+[  50s] seed 6 C base+ungated sums            all=0.8760 unenr=0.9107 odd<0.5=0.7569 epochs=44
+[  63s] seed 6 D base+parity-shuffled sums    all=0.8649 unenr=0.9157 odd<0.5=0.7155 epochs=28
+[  16s] seed 7 A base                         all=0.8672 unenr=0.9114 odd<0.5=0.7138 epochs=33
+[  31s] seed 7 B base+odd-gated sums          all=0.8946 unenr=0.9257 odd<0.5=0.7927 epochs=32
+[  47s] seed 7 C base+ungated sums            all=0.8731 unenr=0.9071 odd<0.5=0.7394 epochs=33
+[  63s] seed 7 D base+parity-shuffled sums    all=0.8646 unenr=0.9108 odd<0.5=0.7339 epochs=33

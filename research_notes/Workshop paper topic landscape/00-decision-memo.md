@@ -170,8 +170,41 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   Limits: a finite-size usefulness test, not a test of the bound; the theorem-scale (t = 0.05)
   evidence is 48 knots from enriched generators; floating-point geodesic lists; braid closures only;
   the released knots' linking numbers are not available, so the population of the Nature file is
-  not tested directly. Not yet done: give a network the odd-gated term as an input on the fresh
-  data and compare with a parity-shuffled control (the ML-side test).
+  not tested directly.
+- **Exp 8 and 9 (the ML-side test: does linking-number parity add information the released file
+  cannot see?; scripts `exp8_ml_parity_feature.py`, `exp9_mlp_parity_feature.py`,
+  `summarize_exp9.py`, tables in `scratch_scripts/davies_audit/theorem_test/results/`).** On the
+  21,119 fresh knots, BASE = lambda, Re/Im mu, volume, Re/Im of the shortest geodesic (what the
+  released file offers and SnapPy can compute here; the file's Chern-Simons, torsion degrees,
+  injectivity radius and symmetry columns are NOT in BASE). Extra inputs: the odd-gated theorem
+  sums S_odd(t) for t in {0.3, 0.5, 1.0, 1.5}, against controls with the same shape: ungated sums,
+  parity labels shuffled within each knot, kappa permuted across knots, kappa of the shortest
+  geodesic only (no parity).
+  - **Gradient boosting on the residual sigma - slope/2 (exp 8; 5 repeats of 5-fold CV over knots;
+    exactly-right share, paired difference vs BASE with 95% bootstrap interval, points):**
+    all knots (BASE 90.0): odd-gated **+2.12 [1.85, 2.41]**, ungated +0.93, parity-shuffled +0.48,
+    kappa-permuted +0.20, kappa(shortest) +0.05 [-0.02, +0.12]; all per-geodesic information
+    (length, parity, kappa of the 5 shortest) +2.47. Unenriched generators (BASE 92.9):
+    odd-gated **+0.76 [0.45, 1.00]**, ungated +0.32, shuffled +0.04 [-0.13, +0.20], permuted +0.08.
+    Knots with an odd geodesic < 0.5 (BASE 84.5): odd-gated **+5.29 [4.40, 6.21]**, ungated +1.95,
+    shuffled +1.05, permuted +0.37. (This last stratum is defined through the parity label itself.)
+  - **Paper-style network (3x300 sigmoid, Adam 1e-3, batch 64, cross-entropy, 8 random splits;
+    mean +- 95% t-interval over seeds):** all knots (BASE 86.4): odd-gated **+2.50 +- 0.63**, ungated
+    +0.75 +- 0.66, parity-shuffled -0.13 +- 0.52; unenriched (BASE 91.7): odd-gated **+0.90 +- 0.39**,
+    ungated +0.24 +- 0.38, shuffled -0.09 +- 0.39; odd geodesic < 0.5 (BASE 71.7): odd-gated
+    **+7.11 +- 2.16**, ungated +1.05 +- 2.51, shuffled -0.65 +- 2.08.
+  - **Reading.** Linking-number parity is information the 17 released features do not contain, the
+    network uses it, and a parity-shuffled copy of the same numbers gives nothing; the gain is
+    +2.5 points on a sample that is enriched for the theorem's regime, +0.9 on typical braid
+    closures, +7 on knots with a short odd geodesic. So part of the ceiling of the Nature setup is
+    an information ceiling, and the missing piece is exactly the one the proved theorem names.
+    Modest in size, controlled, and mechanistically grounded.
+  - **Caveats.** Accuracies are not comparable with the Nature file (different distribution, no
+    Chern-Simons/torsion/injectivity radius in BASE: the gain over all 17 features could be
+    smaller, unmeasured); the fresh sample is enriched by construction; linking numbers of the
+    released knots are unavailable, so this does not show that the Nature knots would benefit; the
+    odd < 0.5 stratum is conditioned on the parity label. Novelty: three targeted searches
+    (2026-11-26) found no ML use of geodesic linking numbers for the signature task; no citation index.
 - **Mirror symmetry verified from the data alone** (`mirror_check.py`, coordinator). The mirror
   map `tau` negates exactly three features: Re(meridional translation), Chern-Simons, and
   Im(complex length of the shortest geodesic). For **22,774 of the 70,842 distinct feature
@@ -304,7 +337,11 @@ group level) and information (exp 6) is now established with an exact ground-tru
 recovers about 29% of the short-geodesic gain; control passes) and the theorem's own hypotheses
 were then tested on 21,119 fresh SnapPy knots (exp 7): the odd-gated correction is accurate where it
 applies (R^2 about 0.7, right sign, parity matters) but that regime is about 1.6% of typical knots, so
-it does not explain the typical short-geodesic gain. Item 4 is
+it does not explain the typical short-geodesic gain. The ML-side test (exp 8-9) then showed that
+handing a network the odd-gated sums raises exact accuracy by 2.5 +- 0.6 points (MLP, 8 seeds) with a
+parity-shuffled control at about zero: linking-number parity is missing information, not noise.
+Item 3 of the plan is therefore done in a first, controlled form (to be extended to the released
+knots only if their linking numbers can be computed). Item 4 is
 done at 8 seeds with both weightings (robust at full data; small-data advantage not established).
 
 **4-page workshop version:** items 1, 2 and a short version of 4; **full paper:** add item 3 in
