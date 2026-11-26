@@ -19,3 +19,9 @@ notes/CV_BULLETS.md
 
 # never commit the unlicensed official reference code
 official/
+
+# never commit papers/books (copyrighted + large); the wiki/ markdown summaries are the knowledge base
+research/
+*.pdf
+*.epub
+/papers/
