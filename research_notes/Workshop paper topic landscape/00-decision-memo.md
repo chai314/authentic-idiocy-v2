@@ -210,6 +210,23 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
   comes second, volume adds under one point and Chern-Simons and cusp volume nothing. This
   agrees with the boosted-regressor result of exp 2 and rules out that exp 2's ordering was a
   learner artefact.
+- **Exp 5b + exact redundancy: attribution measures reliance, not information** (8 seeds;
+  group-level permutation in `exp5_saliency_vs_training.py`; identity check
+  `redundancy_check.py`). At 60,000 steps, shuffling a WHOLE feature group at once (so correlated
+  members cannot hide each other) costs the network, in accuracy points on the validation rows:
+  cusp 3: 76.9 +/- 1.3; **volume 15.8 +/- 1.8**; short geodesic + injectivity radius 12.2 +/- 1.4;
+  torsion 10.4 +/- 1.2; **cusp volume 5.2 +/- 1.2**; symmetry 3.0; Chern-Simons 1.4. The
+  information tests of exp 6 (once-each) rank the same groups differently: short geodesic
+  +5.1 added / -4.2 dropped; torsion +1.3 / -1.7; volume +0.7 / -0.8; cusp volume -0.04 (added).
+  **The released file has an exact redundancy: `cusp_volume = longitudinal_translation x
+  Im(meridional translation)` on all 243,746 rows (maximum error 0).** So cusp volume carries
+  exactly zero information beyond the cusp features, yet the network relies on it enough that
+  shuffling it costs 5.2 points, and volume (information +0.7) costs 15.8, more than the short
+  geodesic group (information +5.1). Hence both gradient saliency and permutation importance
+  rank groups by reliance, and that ranking does not match information content. This is a
+  ground-truth example for the attribution-reliability study; to be tested next: whether
+  retraining without cusp volume leaves accuracy unchanged (exp 6 says the added value is ~0) and
+  whether a conditional or retraining-based attribution recovers the information ordering.
 - Researcher runs (sklearn, not re-checked by us): 17-64-32-14 network gets 95.8-96.0% on a row
   split, 92.7-93.6% grouped, 88.6-89.2% when each distinct vector is counted once; calibrated
   rule 82.5-82.9% and cusp-only network 82.6-83.0% on the once-each set; the 14 non-cusp features
@@ -243,8 +260,8 @@ Scripts: `scratch_scripts/davies_audit/`. Data from the official repository
 **Status of this plan after experiments 1-4 (honest):** item 1 (protocol study) partly done:
 split type and weighting measured, early-stopping rule not yet varied, once-each weighting not
 yet reported. Item 2 is run (exp 5): the Nature top-3 ranking is **not** an artefact of under-training
-(stable in 8 of 8 seeds from 100 to 60,000 steps); the new open question is the mismatch between
-attribution and information described under exp 5, which needs the MLP add-one-group control. Item 3 has a first positive test (one theorem-derived scalar
+(stable in 8 of 8 seeds from 100 to 60,000 steps); the mismatch between attribution (gradient, permutation, also at
+group level) and information (exp 6) is now established with an exact ground-truth case (cusp volume). Item 3 has a first positive test (one theorem-derived scalar
 recovers about 29% of the short-geodesic gain; control passes) but the theorem's own hypotheses
 (odd linking number, geodesics below eps/2) cannot be tested on the released file. Item 4 is
 done at 8 seeds with both weightings (robust at full data; small-data advantage not established).
