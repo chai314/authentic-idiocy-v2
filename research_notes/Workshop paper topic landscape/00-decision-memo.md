@@ -51,14 +51,41 @@ Script: `scratch_scripts/davies_audit/verify_dataset.py`. Data came from the off
   part of the shortest geodesic (fails by up to 0.32 on some rows). SnapPy 3.3.2 has no
   injectivity-radius method, so computing that feature on fresh knots is an open technical risk.
 
-Other findings from the researchers (read-only, not re-checked by us): the released notebook
-has several pitfalls (display labels for the real and imaginary part of the meridional
-translation appear swapped; each split standardised with its own statistics; output layer one
-unit short; early stopping returns last rather than best parameters); the dataset is not
-mirror-closed (about 32% of distinct rows have their mirror image present); the theorem's bound
-is vacuous on most rows of this dataset (median bound about 41 against a spacing of 4 between
-admissible values of 2 sigma), so the released data barely probes the regime where the theorem
-matters.
+**Verified by reading the official notebook source** (`google-deepmind/mathematics_conjectures`,
+`knot_theory.ipynb`) and by our own test:
+
+- **Swapped display labels.** The notebook's display-name table (code cell 3) labels the column
+  `meridinal_translation_imag` as "Re(Meridional translation)" and `meridinal_translation_real`
+  as "Im(Meridional translation)". The data columns themselves are correct: using them as named,
+  the slope correlates r = +0.973 with the signature, and with the two swapped r = -0.002
+  (script: `scratch_scripts/davies_audit/`, run by the coordinator). The notebook's own slope
+  function (cell 11) also uses them as named. So the saliency plot's labels for these two
+  features are exchanged. The Nature paper's Fig. 3a labels its top bar "Im(Meridional
+  translation)", which is consistent with that swapped table (the replica's most salient column is
+  the one named `...real`). We have not seen the Supplementary Information, so we cannot say
+  whether the printed figure itself was made from that table.
+- **Output layer one unit short.** The last layer has `(max - min) / 2` units, but there are
+  `(max - min) / 2 + 1` signature classes (cell 4).
+- **Early stopping returns the worse parameters.** The loop returns the current parameters at the
+  step where validation loss first rose, not the best ones (cell 6).
+- **Split.** Default 75% / 12.5% / 12.5% random row split (cell 3), so duplicates leak (see above).
+- Notebook comments say test accuracy "should be in the low 80%s"; the paper says 78%.
+
+**Verified by reading the Nature Methods in full** (Supplementary Information not readable):
+the paper itself reports that a **linear model on the slope alone also reaches 78%**, the same
+as the network, and says the three-feature network reaches "the same level"; the only error
+bars are 95% intervals over 10 retrainings; the train/validation/test split, number of steps,
+learning rate and batch size are not stated in the main text or Methods; saliency is the mean
+absolute gradient of the **loss** (Eq. 3), while the main text says "derivative of outputs".
+Dataset construction: Regina census up to 16 crossings (about 1.7 million knots) and
+`random_link` diagrams with 80 crossings (about 1 million, de-duplicated); the released CSV is a
+much smaller, heavily duplicated file (reason unexplained).
+
+**Researcher findings not re-checked by us:** each split is standardised with its own
+statistics; the dataset is not mirror-closed (about 32% of distinct rows have their mirror image
+present); the theorem's bound is vacuous on most rows of this dataset (median bound about 41
+against a spacing of 4 between admissible values of 2 sigma), so the released data barely probes
+the regime where the theorem matters.
 
 ## 4. Research questions (each falsifiable)
 
@@ -88,8 +115,9 @@ matters.
   prior works touch parts of it: Davis (arXiv 2112.04324, a qualitative critique) and the KAN
   paper (arXiv 2404.19756, a small symbolic model at 81.6%). Re-run the search in the week we
   submit; an active group publishes repeatedly in this area.
-- The original JAX notebook has not been executed; the Nature Methods have not yet been read
-  (a researcher is reading them now).
+- The original JAX notebook has not been executed (we read its source). The Nature main text
+  and Methods have been read; the Supplementary Information and Peer Review File could not be
+  reached (blocked host), and they hold the split sizes and the short-geodesic theorem.
 - Result could be a clean null (the network adds nothing). That is still publishable as an
   audit, but the framing must say so honestly.
 - Disclosure: ICLR 2027 and ICML 2026 require an AI-use disclosure; we must disclose the use of
@@ -98,5 +126,7 @@ matters.
 ## 7. What we need from the owner
 
 1. Approve (or redirect) this problem.
-2. If `nature.com` stays unreachable: the Nature PDF and its Supplementary Information.
+2. The Nature **Supplementary Information** and **Peer Review File** (PDFs `41586_2021_4086_MOESM1_ESM.pdf`
+   and `..._MOESM2_ESM.pdf` on the article page; their host is blocked here). We need the
+   split sizes, training details and the short-geodesic version of the theorem.
 3. Optional: free-tier GPU access is not required for questions 1-3.
