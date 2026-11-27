@@ -67,8 +67,8 @@ Independent checks: all 30 nu cells and 16 c cells of my random-family tables ma
 (iii) 896/896 exact, periodic 979/979, base-value 870/870, step 15/15, no violation.
 ### E9. The "unexplained even-linking constant" is explained (e9_plateau_prediction.py, no fitting)
 Davies et al.'s residual r = sigma_std - slope/2 for even l tends to  r_inf^(+/-) = sigma_std(K_0) + 2 (+/-1) chi_(+/-) - s_inf / 2,  with chi_+ = [B != 0 and -A/B > 0], chi_- = [B != 0 and -A/B < 0] and
-s_inf = Re(lambda_K / mu_K) of the K cusp of S^3 - (K u C).  Test on 66 hyperbolic families (132 family-direction cases, l = 2, 4, 6): |observed - predicted| at m = 24: median 0.0005, max 0.0056
-(m = 16: max 0.0150, so the error falls like 1/m^2); 62 cases involve a step, 8 have B = 0.  (A first version of the script had a sign error for the negative direction, found from errors of exactly 4 and fixed; the recomputation used the saved records.)
+s_inf = Re(lambda_K / mu_K) of the K cusp of S^3 - (K u C).  Test on 80 hyperbolic families (160 family-direction cases, l = 2, 4, 6; `e9_check.txt`): |observed - predicted| at m = 24: median 0.0005, max 0.0056
+(m = 16: max 0.0150, so the error falls like 1/m^2); 75 cases involve a step, 10 have B = 0; no case above 0.02.  (A first version of the script had a sign error for the negative direction, found from errors of exactly 4 and fixed; the recomputation used the saved records.)
 ### E3d/E3e. Corrections to the population story
 * The oracle's explanation of the negative odd coefficient (baseline leakage from the longitude features) is FALSIFIED by its own pre-stated criterion: with a longitude-free baseline, beta_odd = -0.75, -0.99, -1.15 (tau = 0.9, 1.2, 1.5),
   beta(lk = 0) = +1.60, +1.21, +0.87, beta(even != 0) = +1.67, +1.28, +0.95; CV R^2 0.524 -> 0.653, OOD (level 14) 0.380 -> 0.510.

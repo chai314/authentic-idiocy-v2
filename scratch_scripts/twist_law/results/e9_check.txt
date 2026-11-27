@@ -1,0 +1,7 @@
+80 families
+m=16: 160 (family, direction) cases; |obs-pred| median 0.0010, 90% 0.0045, max 0.0150; >0.1: 0, >0.02: 0
+m=24: 160 (family, direction) cases; |obs-pred| median 0.0005, 90% 0.0021, max 0.0056; >0.1: 0, >0.02: 0
+cases with a step (chi=1) at m=24: 75 ; cases with B=0: 10
+l = 2: 84 cases, max error at m=24: 0.0056
+l = 4: 48 cases, max error at m=24: 0.0032
+l = 6: 28 cases, max error at m=24: 0.0017

@@ -25,7 +25,7 @@ while len(fams) < nfam:
 test = []
 for fi, (base, n, l, eps) in enumerate(fams):
     T, _, _ = torsion_table(base, n, l, eps, 2, 14)
-    for m in range(3, 15):
+    for m in range(3, 11):
         Lk = snappy.Link(braid_closure=base + full_twist(l, eps) * m); M = Lk.exterior()
         M.simplify()
         if not positive(M) or float(M.volume()) < 2.0: continue
