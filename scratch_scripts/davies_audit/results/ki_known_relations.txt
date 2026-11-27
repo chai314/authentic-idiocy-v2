@@ -1,0 +1,27 @@
+== log determinant, simple LINEAR models in classical geometric quantities
+  log vol                         R2 0.623
+  log vol + log cusp volume       R2 0.627
+  log vol + log cusp density      R2 0.627  (same span)
+  boosting on (vol, cusp volume)  R2 0.681
+  boosting on volume + cusp(lam,|mu|)  R2 0.857
+  boosting on all geometry, chirality-free R2 0.882
+== alternating: AUC from single classical quantities
+  volume     alone, logistic 0.742 | boosting 0.736
+  cuspvol    alone, logistic 0.697 | boosting 0.691
+  density    alone, logistic 0.527 | boosting 0.558
+  logdens    alone, logistic 0.527 | boosting 0.554
+  density + volume, boosting   0.756
+  all chirality-free geometry  0.943   (the earlier headline: 0.943)
+== alternating, add-one-group to volume (AUC) and drop-one-group from all (AUC)
+  volume alone 0.735
+    + cusp (lam,|mu|)        0.906
+    + Chern-Simons           0.743
+    + geodesics              0.808
+    + symmetry               0.832
+    + cusp volume+density    0.757
+  all (incl. cusp volume, density) 0.945
+    - cusp (lam,|mu|)        0.885
+    - Chern-Simons           0.929
+    - geodesics              0.935
+    - symmetry               0.942
+    - cusp volume+density    0.943

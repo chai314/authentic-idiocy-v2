@@ -103,6 +103,34 @@ shortest geodesics, symmetry order; no crossing number), gradient boosting, knot
   cusp shape beats volume for the determinant. Open: whether these are known relations in disguise (volume-determinant conjectures), the
   information-versus-reliance test of every claim, and large-knot checks where the tables run out (the knot generator is unlimited).
 
+## Verification of the atlas leads (corrections to the previous section)
+
+Prior art found and read: Grünbaum, arXiv 2204.12885 ("Narrowing the gap between combinatorial and hyperbolic knot invariants via deep
+learning") studies determinant, Jones and Khovanov data against volume, longitude/meridian length and translation, maximal cusp volume and
+Chern-Simons for knots up to 14 crossings, and lists as open questions why the determinant predicts the volume only for alternating knots
+(r = 0.98 alternating vs 0.66 non-alternating). Volume-determinant is also Dunfield's observation, the Champanerkar-Kofman-Purcell
+conjecture (vol < 2 pi log det, alternating), Burton's proofs for families, Friedl-Jackson. **So the determinant lead is not new as stated;
+my earlier "not seen in the literature" was wrong.**
+
+Own tests (KnotInfo, 12,955 knots; `ki_known_relations.py`, `ki_which_cusp_feature.py`, `ki_determinant_strata.py`,
+`ki_determinant_transfer.py`; outputs in `scratch_scripts/davies_audit/results/`):
+* **Not explained by cusp volume or cusp density** (the Lackenby-Purcell quantities): log det R^2 0.623 from log volume, 0.627 with log cusp
+  volume added (linear); 0.857 when the cusp translations (lambda, |mu_x|, mu_y) are added separately. Alternation: cusp density alone AUC
+  0.53, cusp volume alone 0.70, volume + cusp translations 0.906. No single cusp quantity gives more than AUC 0.83 / R^2 0.75 on top of volume
+  (best: lambda / |mu|^2); the information is joint over the cusp lattice.
+* **By stratum:** alternating knots log vol -> log det R^2 0.939 (the known relation; cusp adds 0.02); non-alternating 0.555 -> 0.799
+  with cusp, where the known relation is weak. So the open piece is the non-alternating case.
+* **Does not transfer to my braid-closure generator** (12-48 crossings, enriched with twist-heavy words, volume <= 20): KnotInfo -> fresh R^2
+  -0.09 to 0.16 (Spearman 0.44-0.50); even the linear log vol relation gives -0.21; in-family CV R^2 is only 0.17 (volume) / 0.41 (+ cusp).
+  Fresh -> KnotInfo gives 0.70. A population effect (mix of alternating knots, crossing-number range, twist structure), not a robust law.
+* **Chirality:** signature/s/tau/positivity skill is largely the sign of the slope.
+* **Census minimal class includes alternating knots:** the extraction of "minimal" diagrams per knot id returns every prime knot of the
+  level (levels 11 and 12 gave 551 and 2,176 = all hyperbolic prime knots). The reducibility classifier's minimal class therefore mixes
+  alternating (trivially recognised by Turaev genus 0) and non-alternating knots; its non-alternating-only performance must be reported.
+
+Status: the complete-census test (levels 11-14, every hyperbolic prime knot, selection-free, with extrapolation 11-13 -> 14) is the deciding
+check for the determinant and alternation leads (`census_det_analysis.py`).
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file

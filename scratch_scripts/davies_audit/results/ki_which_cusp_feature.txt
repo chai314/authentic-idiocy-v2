@@ -1,0 +1,17 @@
+single added feature to volume | alternating AUC | log det R2   (volume alone: AUC 0.736, R2 0.655)
+  + lam                  0.778   0.725
+  + abs_mu_re            0.752   0.670
+  + mu_im                0.781   0.690
+  + abs_slope            0.770   0.671
+  + slope_over_vol       0.766   0.671
+  + lam_over_vol         0.776   0.720
+  + mure_over_vol        0.750   0.669
+  + muim_over_vol        0.783   0.689
+  + lam_over_muim        0.793   0.721
+  + abs_mure_over_muim   0.752   0.666
+  + lam_over_mu2         0.829   0.750
+single feature ALONE (no volume): alternating AUC
+  abs_slope            0.597
+  slope_over_vol       0.566
+  lam_over_vol         0.585
+  abs_mure_over_muim   0.618

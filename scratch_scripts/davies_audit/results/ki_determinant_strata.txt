@@ -1,0 +1,8 @@
+log det CV R2 within strata of KnotInfo (<= 13 crossings)
+  all                          n=12955 | volume only: 0.655 | volume + cusp: 0.856 | volume + cusp + n: 0.859
+  alternating                  n= 6723 | volume only: 0.939 | volume + cusp: 0.958 | volume + cusp + n: 0.992
+  non-alternating              n= 6232 | volume only: 0.555 | volume + cusp: 0.799 | volume + cusp + n: 0.801
+  13 crossings only            n= 9985 | volume only: 0.636 | volume + cusp: 0.853 | volume + cusp + n: 0.853
+  13-crossing non-alternating  n= 5108 | volume only: 0.527 | volume + cusp: 0.787 | volume + cusp + n: 0.787
+
+correlation(log vol, log det): alternating 0.962 | non-alternating 0.732

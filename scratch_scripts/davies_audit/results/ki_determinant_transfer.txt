@@ -1,0 +1,9 @@
+KnotInfo knots 12955 (<= 13 crossings, vol 2.0-26.8, median det 161) | fresh braid closures 21119 (12-48 crossings, vol 2.0-20.0, median det 51)
+
+features                             | KnotInfo CV R2 | KnotInfo -> fresh R2 (Spearman) | fresh CV R2 | fresh -> KnotInfo R2
+volume only                          |          0.654 |    -0.155 (0.444) |       0.169 |    -0.305
+volume + cusp (lam,|mu_x|,mu_y)      |          0.857 |    -0.090 (0.443) |       0.409 |     0.703
+cusp only (lam,|mu_x|,mu_y)          |          0.823 |     0.163 (0.498) |       0.388 |     0.664
+volume + cusp + |slope|              |          0.859 |    -0.152 (0.428) |       0.414 |     0.707
+
+linear log det ~ log vol: KnotInfo R2 0.623 | applied to fresh R2 -0.211
