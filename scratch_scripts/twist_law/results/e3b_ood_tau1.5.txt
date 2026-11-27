@@ -1,0 +1,25 @@
+non-alt rows: 6563; train (<=13): 4065, test (14): 2498; tau=1.5; base features exclude crossing number
+
+[ols] test R^2 on level-14 non-alternating knots (trained on levels <= 13)
+   base                         0.517
+   +even only                   0.590
+   +odd only                    0.549
+   +parity-split (even,odd)     0.614
+   +parity-blind total          0.548
+   +global parity shuffle       0.547
+   delta R^2 split - base     = +0.097  95% CI [+0.085, +0.111]
+   delta R^2 split - blind    = +0.066  95% CI [+0.053, +0.080]
+   delta R^2 split - shuffle  = +0.067  95% CI [+0.054, +0.081]
+
+[hgb] test R^2 on level-14 non-alternating knots (trained on levels <= 13)
+   base                         0.546
+   +even only                   0.606
+   +odd only                    0.611
+   +parity-split (even,odd)     0.674
+   +parity-blind total          0.567
+   +global parity shuffle       0.557
+   delta R^2 split - base     = +0.129  95% CI [+0.102, +0.156]
+   delta R^2 split - blind    = +0.108  95% CI [+0.083, +0.134]
+   delta R^2 split - shuffle  = +0.118  95% CI [+0.092, +0.143]
+
+OLS coefficients on (even, odd): [ 0.802 -1.01 ]

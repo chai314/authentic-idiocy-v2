@@ -1,0 +1,20 @@
+rows with geodesic data: 7868 | non-alt: 6563
+
+=== non-alternating (n=6563) : 5-fold CV R^2 of log det ===
+ols: base 0.615 | tau=0.6: +even 0.623 +odd 0.614 +both 0.623 +all 0.628 total(parity-blind) 0.620 shuffled(global) 0.620 | tau=0.9: +even 0.641 +odd 0.616 +both 0.641 +all 0.654 total(parity-blind) 0.629 shuffled(global) 0.629 | tau=1.2: +even 0.669 +odd 0.625 +both 0.675 +all 0.708 total(parity-blind) 0.640 shuffled(global) 0.640 | tau=1.5: +even 0.693 +odd 0.654 +both 0.715 +all 0.748 total(parity-blind) 0.641 shuffled(global) 0.640
+hgb: base 0.716 | tau=1.2: +even 0.772 +odd 0.739 +both 0.786 +all 0.791 total(parity-blind) 0.741 shuffled(global) 0.742 | tau=1.5: +even 0.790 +odd 0.747 +both 0.807 +all 0.818 total(parity-blind) 0.736 shuffled(global) 0.736
+
+=== alternating (n=1305) : 5-fold CV R^2 of log det ===
+ols: base 0.990 | tau=0.6: +even 0.990 +odd 0.990 +both 0.990 +all 0.990 total(parity-blind) 0.990 shuffled(global) 0.990 | tau=0.9: +even 0.990 +odd 0.990 +both 0.990 +all 0.991 total(parity-blind) 0.990 shuffled(global) 0.990 | tau=1.2: +even 0.991 +odd 0.990 +both 0.991 +all 0.991 total(parity-blind) 0.991 shuffled(global) 0.991 | tau=1.5: +even 0.991 +odd 0.945 +both 0.959 +all 0.975 total(parity-blind) 0.991 shuffled(global) 0.991
+
+=== all (n=7868) : 5-fold CV R^2 of log det ===
+ols: base 0.620 | tau=0.6: +even 0.643 +odd 0.619 +both 0.643 +all 0.651 total(parity-blind) 0.642 shuffled(global) 0.641 | tau=0.9: +even 0.667 +odd 0.622 +both 0.667 +all 0.683 total(parity-blind) 0.660 shuffled(global) 0.660 | tau=1.2: +even 0.698 +odd 0.634 +both 0.702 +all 0.737 total(parity-blind) 0.676 shuffled(global) 0.676 | tau=1.5: +even 0.721 +odd 0.665 +both 0.739 +all 0.773 total(parity-blind) 0.677 shuffled(global) 0.677
+
+=== OLS coefficients (non-alternating; prediction: b_even ~ 0.5, b_odd ~ 0) ===
+tau=0.6: b_even = 2.325 +- 0.185   b_odd = 0.169 +- 0.219   (share of knots with an even short geodesic: 0.028, odd: 0.007)
+tau=0.9: b_even = 1.503 +- 0.070   b_odd = -0.332 +- 0.111   (share of knots with an even short geodesic: 0.138, odd: 0.037)
+tau=1.2: b_even = 1.196 +- 0.038   b_odd = -0.706 +- 0.066   (share of knots with an even short geodesic: 0.364, odd: 0.092)
+tau=1.5: b_even = 0.911 +- 0.024   b_odd = -0.973 +- 0.043   (share of knots with an even short geodesic: 0.705, odd: 0.227)
+
+=== subset with at least one short geodesic (tau=1.2) ===
+n = 2702 | base 0.64 | +both 0.718 | shuffled 0.659
