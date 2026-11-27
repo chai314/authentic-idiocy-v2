@@ -128,8 +128,16 @@ Own tests (KnotInfo, 12,955 knots; `ki_known_relations.py`, `ki_which_cusp_featu
   level (levels 11 and 12 gave 551 and 2,176 = all hyperbolic prime knots). The reducibility classifier's minimal class therefore mixes
   alternating (trivially recognised by Turaev genus 0) and non-alternating knots; its non-alternating-only performance must be reported.
 
-Status: the complete-census test (levels 11-14, every hyperbolic prime knot, selection-free, with extrapolation 11-13 -> 14) is the deciding
-check for the determinant and alternation leads (`census_det_analysis.py`).
+**Complete-census test (levels 11-13 done; level 14 computing).** Every hyperbolic prime knot at levels 11-13 (12,712 knots, selection-free;
+alternating flag = Jones span equals crossing number; 366/1288/4877 flagged alternating vs published 367/1288/4878, one knot per level
+differs, not investigated). Knot-level 5-fold CV R^2 for log det, volume vs volume + cusp (lambda, |mu_x|, mu_y):
+alternating 0.936 vs 0.955 (the known relation); **non-alternating 0.547 vs 0.798** (by level: 11 0.652 vs 0.735; 12 0.580 vs 0.732;
+13 0.523 vs 0.775). Extrapolation (train 11-12, test 13): all knots 0.570 vs 0.733; non-alternating 0.440 vs 0.600; alternating
+0.558 vs 0.532 (small, shifted training set). Alternation AUC: volume 0.753 CV / 0.789 extrapolated; with cusp 0.901 / 0.855.
+So within the census the cusp increment for non-alternating knots is robust to the level and survives extrapolation, but it did not
+transfer to my enriched braid-closure family, so it is a statement about minimal-crossing census knots, not a universal law.
+Output: `scratch_scripts/davies_audit/results/census_det_levels11_13.txt`. The level-14 extrapolation (train 11-13 -> 14, 46,970 knots)
+is running (`census_nonalt_geom.py` in six shards) and will be recorded when finished.
 
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,

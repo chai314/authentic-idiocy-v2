@@ -16,8 +16,10 @@ from sklearn.model_selection import KFold, StratifiedKFold, cross_val_predict
 from sklearn.metrics import r2_score, roc_auc_score
 
 cdir, sdir = sys.argv[1], sys.argv[2]
+LEVELS = [int(x) for x in (sys.argv[3] if len(sys.argv) > 3 else "11,12,13,14").split(",")]
+TOP = max(LEVELS)
 frames = []
-for n in (11, 12, 13, 14):
+for n in LEVELS:
     G = pd.read_csv(os.path.join(cdir, f"census_nonalt_{n}.csv"))
     first = {}
     for line in open(os.path.join(sdir, f"surv_{n}.txt")):
@@ -43,17 +45,17 @@ def cv_r2(sub, cols):
 print("== log det: knot-level 5-fold CV R^2 inside each stratum")
 for lab, sub in (("level 11-14 all", D), ("alternating", D[D.alt == 1]), ("non-alternating", D[D.alt == 0])):
     print(f"  {lab:18s} n={len(sub):6d} | " + " | ".join(f"{k}: {cv_r2(sub, c):.3f}" for k, c in SETS.items()))
-for n in (11, 12, 13, 14):
+for n in LEVELS:
     sub = D[(D.n == n) & (D.alt == 0)]
     print(f"  non-alt, level {n:2d}   n={len(sub):6d} | " + " | ".join(f"{k}: {cv_r2(sub, c):.3f}" for k, c in SETS.items()))
 
-print("\n== extrapolation: train on levels 11-13, test on level 14 (R^2 of log det)")
-tr, te = D[D.n <= 13], D[D.n == 14]
+print(f"\n== extrapolation: train on levels {LEVELS[0]}-{TOP-1}, test on level {TOP} (R^2 of log det)")
+tr, te = D[D.n < TOP], D[D.n == TOP]
 for lab, mt, me in (("all knots", tr, te), ("non-alternating", tr[tr.alt == 0], te[te.alt == 0]), ("alternating", tr[tr.alt == 1], te[te.alt == 1])):
     print(f"  {lab:16s} train {len(mt):5d} test {len(me):6d} | " + " | ".join(f"{k}: {r2_score(me.logdet, mkr().fit(mt[c], mt.logdet).predict(me[c])):.3f}" for k, c in SETS.items()))
 
-print("\n== alternating vs non-alternating: AUC (CV inside 11-14) and extrapolation (train 11-13 -> test 14)")
+print("\n== alternating vs non-alternating: AUC (CV inside all levels) and extrapolation (train below top level -> top level)")
 for k, c in SETS.items():
     cvauc = roc_auc_score(D.alt, cross_val_predict(mkc(), D[c], D.alt, cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1])
     ex = roc_auc_score(te.alt, mkc().fit(tr[c], tr.alt).predict_proba(te[c])[:, 1])
-    print(f"  {k:36s} CV AUC {cvauc:.3f} | extrapolate to level 14 AUC {ex:.3f}")
+    print(f"  {k:36s} CV AUC {cvauc:.3f} | extrapolate to top level AUC {ex:.3f}")
