@@ -149,6 +149,35 @@ detection (AUC 0.90, 0.875 extrapolated) are quantified leads without a formula;
 Open for the Davies-style loop: a closed form for the non-alternating increment, an information (not reliance) test per cusp quantity,
 and a theory check (why would cusp shape know the determinant?).
 
+## Signature refinement: designed twist-region experiment (the one lead with theorem-level structure)
+
+Why: the theorem credits only odd-linking geodesics with the term -kappa(tw); the earlier fresh-knot analysis found a bounded shift for even
+linking and a dependence on |lk|, but my generator makes short geodesics mostly as axes of 2- and 3-strand twist regions, so |lk| was confounded
+with twist-region type. Design (`designed_twist.py`, `designed_analysis.py`; process-isolated because SnapPy's C code ignores SIGALRM):
+braid = random base word on l + 2 strands + m full twists on l adjacent strands, sign +-1. In a braid closure the axis of that region has linking
+number exactly l with K and becomes a short geodesic for large m. r = sigma - slope/2; analysed for knots whose shortest geodesic is shorter
+than 0.5 and has |lk| = l (1,629 designed knots over two grids; 1,060 pass the selection). Results (`results/designed_twist_analysis_both.txt`):
+
+| l | n | slope of r on -kappa(tw), 95% bootstrap CI | reading |
+|---|---|---|---|
+| 3 | 195 | **0.998 [0.948, 1.044]**, intercept -0.06, corr 0.95 | theorem confirmed quantitatively |
+| 5 | 203 | **0.983 [0.896, 1.100]**, intercept +0.04 | theorem confirmed quantitatively |
+| 2 | 232 | 0.260 | **pure step**: mean r = -0.95 for p < 0, +1.00 for p > 0, flat in |p| = 2..10 (per-|p| means -1.02, -0.92, -0.92, -0.99, -0.96 / +0.99, 0.94, 1.05, 0.94, 1.14) |
+| 4 | 437 | 0.303 | weaker and noisy: sign-split means -0.53 / +0.69 (SD about 1), p-dependent; not a clean step |
+| 6 | 45 | 0.17 [-0.06, 0.45] | inconclusive |
+
+Torus-link check (`torus_link_signature.py`, exact lattice-point signatures, sanity-checked on T(2,3), T(2,5), T(3,4)): for EVEN l the signature of
+m full twists, sigma(T(l, l m)), is exactly linear in m with intercept l - 1 (l = 2, 4, 6: 1, 3, 5); for ODD l it is linear plus a period-2 oscillation in m
+of swing l - 1. So an even-linking twist region leaves a constant offset once a geometric slope absorbs the linear part, an odd one an
+m-parity-dependent term: the theorem's odd/even split has a mechanism. The l = 2 step (+-1 = l - 1) matches; **l = 4 and 6 do not** (predicted +-3 and +-5,
+observed about +-0.6), so the even-l rule is not simply l - 1.
+
+What this is and is not: a controlled, quantitative test showing the theorem's term is right for l = 3 and 5 and that even-linking geodesics contribute
+a bounded, sign-of-twist-dependent shift (exactly +-1 at l = 2) that lives inside the theorem's error term but is visible at integer resolution. Caveats:
+braid closures only, volume <= 20, q mostly 1, length cutoff 0.5, l = 6 and large |p| sparse, SnapPy drops about half of the designed knots (flat or
+degenerate tetrahedra, which could bias selection), no proof, no check against the original authors' unpublished data. Novelty unchecked beyond what is
+cited above; I have not searched for a prior quantitative test of Theorem 1.3.
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file
