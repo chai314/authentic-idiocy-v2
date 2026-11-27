@@ -1,0 +1,75 @@
+400 rows; bases per l: {2: 13, 3: 16, 4: 18, 5: 23}
+
+=== l = 2 (even) ===
+     n  mean_r  sd_r  mean_len  share_axis
+m                                         
+1    9    0.29  1.08      0.64        0.56
+2   12    0.84  0.73      0.54        1.00
+3   13    1.00  0.60      0.33        0.92
+4   13    1.04  0.58      0.22        1.00
+5   12    0.97  0.50      0.14        1.00
+6   13    1.07  0.58      0.10        1.00
+7   13    1.07  0.58      0.07        1.00
+8   12    0.98  0.50      0.06        1.00
+9   13    1.07  0.58      0.04        1.00
+10  13    1.07  0.58      0.04        1.00
+11  10    0.96  0.55      0.03        1.00
+12  12    0.98  0.50      0.03        1.00
+  within-base slope dr/dm, all m >= 3  : +0.006 +- 0.003 (SE) over 13 bases
+  within-base slope dr/dm, odd m >= 3  : +0.009 +- 0.004 (SE) over 13 bases
+  within-base slope dr/dm, even m >= 3 : +0.003 +- 0.002 (SE) over 13 bases
+  base-level mean of r over m >= 3: mean +1.06, between-base SD 0.58 (13 bases)
+  one-step change r(m+1) - r(m) by parity of m (period-2 effect shows as alternating sign):
+          size  mean   std
+m_parity                  
+0           59  0.04  0.10
+1           60  0.01  0.04
+
+=== l = 3 (odd) ===
+    n  mean_r  sd_r  mean_len  share_axis
+m                                        
+1   4    0.02  0.89      0.68        0.00
+2  13    0.85  0.62      0.66        0.54
+3  15    1.51  0.31      0.39        1.00
+4  16    1.85  0.55      0.25        1.00
+5  16    2.47  0.34      0.16        1.00
+6  16    2.84  0.55      0.11        1.00
+7  16    3.46  0.35      0.08        1.00
+8  15    3.95  0.36      0.07        1.00
+  within-base slope dr/dm, all m >= 3  : +0.495 +- 0.003 (SE) over 16 bases
+  within-base slope dr/dm, odd m >= 3  : +0.496 +- 0.004 (SE) over 15 bases
+  within-base slope dr/dm, even m >= 3 : +0.496 +- 0.002 (SE) over 15 bases
+  base-level mean of r over m >= 3: mean +2.67, between-base SD 0.38 (16 bases)
+  one-step change r(m+1) - r(m) by parity of m (period-2 effect shows as alternating sign):
+          size  mean   std
+m_parity                  
+0           45  0.63  0.52
+1           46  0.41  0.41
+
+=== l = 4 (even) ===
+    n  mean_r  sd_r  mean_len  share_axis
+m                                        
+1  11    1.09  0.48      0.72        0.00
+2  18    0.87  0.78      0.42        0.67
+3  17    0.82  0.80      0.25        0.88
+4  18    0.85  0.80      0.15        1.00
+5  17    0.81  0.81      0.10        1.00
+  within-base slope dr/dm, all m >= 3  : -0.003 +- 0.004 (SE) over 17 bases
+  base-level mean of r over m >= 3: mean +0.86, between-base SD 0.80 (18 bases)
+  one-step change r(m+1) - r(m) by parity of m (period-2 effect shows as alternating sign):
+          size  mean   std
+m_parity                  
+0           34 -0.01  0.05
+1           17 -0.00  0.02
+
+=== l = 5 (odd) ===
+    n  mean_r  sd_r  mean_len  share_axis
+m                                        
+1  22    0.64  0.93      0.49        0.27
+2  21    1.15  1.37      0.29        0.76
+3  20    1.61  0.87      0.13        1.00
+  base-level mean of r over m >= 3: mean +1.61, between-base SD 0.87 (20 bases)
+  one-step change r(m+1) - r(m) by parity of m (period-2 effect shows as alternating sign):
+          size  mean   std
+m_parity                  
+0           20  0.49  2.16

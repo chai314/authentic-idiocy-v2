@@ -178,6 +178,27 @@ braid closures only, volume <= 20, q mostly 1, length cutoff 0.5, l = 6 and larg
 degenerate tetrahedra, which could bias selection), no proof, no check against the original authors' unpublished data. Novelty unchecked beyond what is
 cited above; I have not searched for a prior quantitative test of Theorem 1.3.
 
+### Fixed-base sweep and a mechanism (the cleanest result so far)
+
+Dehn-filling argument: twisting m times along an axis C with lk(K, C) = l adds l^2 m to the framing, so the natural slope moves by about -l^2 m
+(slope/2 by -l^2 m / 2). By the exact torus-link signatures (`torus_link_signature.py`), sigma moves by -l^2/2 per full twist for even l and
+-(l^2 - 1)/2 per twist for odd l. Hence **r = sigma - slope/2 should be constant in m for even l and grow by exactly +1/2 per full twist for odd l.**
+Test (`designed_sweep.py`, `sweep_analysis.py`, `results/designed_sweep*.{csv,txt}`; 400 knots): the same random base braid with m = 1..M full
+twists, within-base OLS slope of r on m for m >= 3:
+* l = 3 (16 bases, m up to 8): **+0.495 +- 0.003** (odd m 0.496, even m 0.496); mean r rises 1.51 (m = 3) to 3.95 (m = 8); one-step changes +0.63 / +0.41 by parity;
+* l = 2 (13 bases, m up to 12): **+0.006 +- 0.003**; r plateaus at +1.06 (between-base SD 0.58; per-m means 0.97-1.07 from m = 3 to 12);
+* l = 4 (18 bases, m up to 5): **-0.003 +- 0.004**; plateau +0.86 (between-base SD 0.80);
+* l = 5: only m <= 3 reachable under the crossing budget (mean r 1.61 at m = 3, consistent with growth).
+This says the theorem's parity split is a growth-versus-saturation dichotomy: an odd-linking geodesic's contribution grows without bound with the twisting
+(-kappa(tw) ~ p/2), an even-linking one converges to a **base-dependent constant of size about 1** (mean +1.06 at l = 2, +0.86 at l = 4; sd 0.6-0.8
+across bases). The constant sits inside the theorem's c4 vol error term but is visible at integer resolution, which explains the earlier even-linking residuals.
+
+Prior art for this part (searched 2026-11-27, no citation index): the correction is defined through torus-knot signatures, kappa(p, q) = -sigma(T(p, q)) - pq/2
+(Davies-Juhasz-Lackenby-Tomasevic, Def. 4.2), so the odd-l behaviour is expected from their proof and the twisting signature oscillation for odd
+linking number is classical (e.g. arXiv 2111.12666 for lk = +-1); I found no quantitative test of the refined geodesic correction on hyperbolic knots,
+none on the even-linking constant, and none combining the correction with a learned model. **The new content is therefore the controlled numerical
+confirmation and the even-l saturation constant, not the mechanism.** The distribution of the even-l constant (why mean about +1, what sets its spread) is open.
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file
