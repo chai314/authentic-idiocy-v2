@@ -24,7 +24,7 @@ this depend on the amount of data, the architecture, the label's exact symmetrie
    0.933 / 0.895 / 0.875 for gradient boosting on state-circle, adequacy, Turaev-genus, Jones-span and face features; 0.973 / 0.951 / 0.934 with symmetry augmentation and orbit averaging (2 seeds, sd <= 0.001).
    Caveat: one architecture family, a hand-built baseline of my own design, 2 seeds.
 3. **Where it wins.** The advantage grows with Turaev genus (level 14, genus >= 3: 0.926 vs 0.781) and survives restricting to non-alternating diagrams (0.951 vs 0.886).
-4. **Data scaling: NOT YET ESTABLISHED.** The first version (network crosses the feature model at about 5,000 diagrams; +3 AUC from one more half-level) compared different test populations and is retracted; a fixed-test rerun (20% of all knots held out of every configuration) is in progress.
+4. **Data scaling (fixed held-out knots).** The network overtakes the feature model between 2,000 and 5,000 training diagrams and then gains about 0.01 AUC per doubling without saturating; the feature model is flat. At level 14: 0.949 (18k diagrams of levels <= 12), 0.978 (118k, levels <= 13), 0.993 (268k, levels <= 14) against 0.905 / 0.924 / 0.943 for the feature model; R15 (independent generator): 0.923 / 0.958 / 0.970 against 0.908 / 0.917 / 0.930. (An earlier version of this claim used test sets that changed with the training pool and is retracted.) Caveats: one random 20% knot hold-out; 2-3 seeds.
 5. **Receptive field.** One message-passing hop reaches 0.91 (level 13); 3-5 hops suffice (8 layers 0.965); wider is monotonically better (1.4M parameters 0.966).
 6. **Label symmetries.** The label is exactly invariant under mirroring, orientation reversal, rotation and Reidemeister-3 moves; the plain network violates this (flip rates 5-9%); augmentation lowers the
    violations by about 40% and adds +1.5 to +2.1 AUC out of distribution; orbit averaging makes it exactly invariant under the first three.
@@ -48,7 +48,7 @@ this depend on the amount of data, the architecture, the label's exact symmetrie
 5. Limits, disclosure and reproducibility (0.5): non-claims above; AI-use disclosure (required at ICLR and ICML 2027); code and data branch.
 
 ## Still to do before drafting (cloud, CPU)
-* Run 2 (scale-up): full levels <= 13 pool and a level-14 sample, widths 64 and 128 (`scale.yml`).
+* Done: fixed-test scaling (run 3). Still to do: more hold-out draws (the 20% knot split) for error bars.
 * More seeds for the scaling and depth tables; a second random generator for the independent test; the hiding-depth experiment with a model trained on all lower levels.
 * Read arXiv 2603.07955 in full and obtain the BruKnot paper; re-run the prior-art searches in the week of submission.
 * Decide the figure set: scaling curve, hiding-depth curve, gate curve, symmetry flip rates.

@@ -248,6 +248,17 @@ census, and the independent random 15-crossing set R15), labels exact, networks 
 
 **RETRACTION (found 2026-11-27, run 2): the data-scaling paragraph below and the 'levels <= 13 pool' numbers are confounded and must not be cited.** Test sets were defined as 'diagrams of knots unseen by the training set', so they change with the training set: with the full levels <= 13 pool only 59 of 33,546 level-14 test diagrams are reducible (0.18%; 24 of 17,498 for the 294k pool), because every knot with fewer than 14 crossings has been seen; the apparent AUCs of 0.996-1.000 are meaningless, and at 20k / 40k / 80k diagrams the test sets are 20% / 12% / 5.5% reducible. Curves across training sizes were therefore compared on different test populations, including run 1's learning-curve table. The headline, depth/width, probe, gate, hiding-depth, symmetry and seed results each use one fixed training pool and one test set for all compared models, so they are unaffected. A rerun with a FIXED test set (20% of all knots held out of every configuration, `scale2`) supersedes the scaling claims.
 
+**Corrected data scaling (run 3, FIXED test sets; `scale2`, `hgb_fixed.py`, `results/cloud_run3_fixed_test/`).** 20% of all knots (levels 10-14, one random draw) are held out of every training
+configuration; tests are the diagrams of held-out knots at level 13 (25,317 diagrams, 51.4% reducible), at level 14 (40,000; 59.4%) and the random 15-crossing set restricted to held-out
+knots or knots beyond the census (R15: 1,695; 36.6%). Identical test sets for every row. AUC (mean over seeds; sd <= 0.006), width 64, plain network | classical + faces HGB (3 seeds):
+levels <= 12: 2,000 diagrams: L13 0.888, L14 0.879, R15 0.873 | 0.921, 0.903, 0.900; 5,000: 0.928, 0.921, 0.898 | 0.924, 0.905, 0.903; 10,000: 0.946, 0.939, 0.913 | 0.925, 0.906, 0.903; 18,264 (all): 0.957, 0.949, 0.923 | 0.925, 0.905, 0.908;
+levels <= 13: 40,000: 0.988, 0.968, 0.944 | 0.961, 0.922, 0.916; 117,814 (all): 0.996, 0.978, 0.958 | 0.964, 0.924, 0.917; width 128 (one seed): 0.998, 0.982, 0.965;
+levels <= 14 (level 14 subsampled, 267,814 diagrams; 2 seeds): 0.998, 0.993, 0.970 | 0.963, 0.943, 0.930.
+Reading: the network overtakes the feature model between 2,000 and 5,000 diagrams (level 14: 0.879 vs 0.903 at 2,000; 0.921 vs 0.905 at 5,000), then gains about +0.01 AUC per doubling of data
+without saturating; the feature model is flat in data and moves only when training includes diagrams of the test level. With the full pools the network leads by +5.4 points (levels <= 13: 0.978 vs 0.924 at level 14),
++5.0 (levels <= 14: 0.993 vs 0.943), and +4.1 / +4.0 on R15 (0.958 vs 0.917; 0.970 vs 0.930). Orbit averaging adds +0.3 to +1.2 more. Caveats: held-out knots are one random 20% draw; for pools that contain
+level 13 or 14 the corresponding test is in-level generalisation to unseen knots (not extrapolation to a new level); R15 has only 1,695 diagrams; width 128 and the level-14 pool have fewer seeds.
+
 **Data scaling (2 seeds; CONFOUNDED, see retraction).** AUC at L13 / L14 / R15. Network trained on n diagrams of levels <= 12: n = 500: 0.751 / 0.744 / 0.751; 1,000: 0.821 / 0.816 / 0.815;
 2,000: 0.878 / 0.867 / 0.852; 5,000: 0.923 / 0.906 / 0.882; 10,000: 0.940 / 0.919 / 0.893; 19,480: 0.962 / 0.931 / 0.910. The classical + faces model is flat from 1,000
 diagrams on (0.92-0.93 / 0.88-0.90 / 0.87-0.88): the network overtakes it at about 5,000 diagrams and has not saturated. Adding all diagrams of a random half of the level-13
