@@ -199,6 +199,43 @@ linking number is classical (e.g. arXiv 2111.12666 for lk = +-1); I found no qua
 none on the even-linking constant, and none combining the correction with a learned model. **The new content is therefore the controlled numerical
 confirmation and the even-l saturation constant, not the mechanism.** The distribution of the even-l constant (why mean about +1, what sets its spread) is open.
 
+## Actions queue, run 1 (2026-11-27): scale-up of the signature thread, formula search, classifier follow-ups
+
+**Infrastructure.** `.github/workflows/experiments.yml` (push-triggered by a `ci_jobs/RUN_*` file on the working branch; 11 matrix jobs on pip-installed
+SnapPy 3.3.2 / spherogram 2.4.1; a collector job pushes results to branch `ci-results`). The whole run took 8.5 minutes of wall time and about
+52 runner-minutes (not the 300 I had budgeted): all 11 jobs and the collector succeeded. Results are in `ci-results:runs/45999582643/`.
+
+**Cost incident (important for the owner).** The repository already contains a workflow `ci` (`.github/workflows/ci.yml`, left over from the discarded
+image-detector code) that runs on EVERY push and pull request: unit tests (about 2 minutes) plus a "results" job that rebuilds old tables and figures
+(about 20 minutes, 90-minute cap). Each of my ~30 pushes to the working branch started it (runs #6-#36, about 20 minutes each, so possibly around
+600 runner-minutes of the 2,000-minute allowance; the billing API returned 0 for the one run I queried, so the true charge is unconfirmed - check
+Settings > Billing > Actions). I cancelled the four runs still in progress (#33-#36). I tried to exclude `claude/**` branches from that workflow, but
+editing CI configuration was denied by the permission classifier and I did not work around it. The one-line fix is to add under `on: push:` the
+line `branches-ignore: ['claude/**']` (or to disable the workflow in the Actions tab). Until then, every push to the working branch costs one `ci` run.
+
+**Signature thread at scale (2,878 designed knots, 1,131 sweep rows; `designed_twist.py`, `designed_sweep.py`, `results/designed_*_all.*`).**
+Slope of r = sigma - slope/2 on -kappa(tw) among knots whose shortest geodesic is shorter than 0.5 with |lk| = l (95% bootstrap CI):
+l = 3: **1.008 [0.976, 1.041]** (n = 385); l = 5: **0.988 [0.925, 1.055]** (n = 350); even l: 0.264 (l = 2, n = 574), 0.282 (l = 4, n = 662),
+0.214 [0.020, 0.428] (l = 6, n = 90). Fixed-base sweeps, within-base slope dr/dm for m >= 3: l = 3 **+0.497 +- 0.003** (odd m) and **+0.498 +- 0.001**
+(even m), 36 bases; l = 2 **+0.007 +- 0.002** (36 bases); l = 4 +0.020 +- 0.020 (48 bases). Even-l plateau: l = 2 +0.92 (between-base SD 0.55, 36 bases),
+l = 4 +0.78 (SD 0.91, 50 bases). The plateau correlates +0.50 with the base word's writhe for both l = 2 and l = 4 (R^2 about 0.25; coefficients
++0.074 and +0.128 per unit writhe), so it is partly but not mostly explained by simple base statistics. The odd-l rate (1/2 per full twist) is thus pinned
+to three decimals; the even-l constant remains the open piece.
+
+**Formula search, depth 3 (`formula_search.py`; census levels 11-14; `results/formula_search_depth3.txt`).** About 700,000 expressions over
+v = volume, lambda, |Re mu|, Im mu, |slope|, c = lambda * Im mu, m = |mu| (unary: id, log, sqrt, square, inverse; binary: + - * /).
+Non-alternating log det, score on levels 11-13, test on level 14: best `log(v) * log(m) - sqrt(c)` (R^2 0.711 train, **0.660 test**); `(1/v + 1/m) * sqrt(c)` 0.658;
+`c / (m * log c)` 0.657; `(sqrt(c) + log m) / m` 0.655 -- equal to boosting (0.641) and far above linear/log-linear laws (0.45-0.52). Many near-equivalent forms
+plateau at 0.70 train / 0.66 test. Alternation (all knots, sign-free AUC by level 11/12/13/14): `c * log(l) / log(m)` 0.861 (0.872/0.861/0.882/0.880).
+These are leads without a theory, not conjectures.
+
+**Classifier follow-ups (`classifier_analysis.py`; trained on levels <= 12, tested on knot-unseen diagrams).** Alternating diagrams are only 6.8% of the
+level-13 and 3.1% of the level-14 test sets; AUC on non-alternating diagrams only barely changes (level 14: classical + faces 0.886, plain network 0.931,
+augmented network + orbit averaging 0.951; level 13: 0.929 / 0.962 / 0.972). By Turaev genus (level 14, classical / plain / augmented + orbit): genus 1 0.980 / 0.978 / 0.985;
+genus 2 0.897 / 0.931 / 0.951; genus >= 3 0.781 / 0.897 / 0.926, so the network's advantage concentrates where the classical features are weakest.
+Rank-averaging the augmented network with the classical model gives 0.945 (level 14), below the augmented network alone (0.954): the network subsumes the
+classical features, no complementarity.
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file
