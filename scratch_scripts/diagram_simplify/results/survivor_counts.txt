@@ -1,0 +1,13 @@
+level 10: 123 shadows, 6848 diagrams built, 688 survivors of simplify()
+{'minimal': 466, 'reducible': 199, 'composite_or_nonhyp': 23}
+level 11: 367 shadows, 36485 diagrams built, 3303 survivors of simplify()
+{'minimal': 2058, 'reducible': 1194, 'composite_or_nonhyp': 51}
+level 12: 1288 shadows, 218966 diagrams built, 19278 survivors of simplify()
+{'minimal': 10051, 'reducible': 9031, 'composite_or_nonhyp': 196}
+level 13: 4878 shadows, 1472303 diagrams built, 125628 survivors of simplify()
+{'minimal': 62326, 'reducible': 62541, 'composite_or_nonhyp': 757, 'unknown': 4}
+level 14: 19536 shadows, 10280094 diagrams built, 828425 survivors of simplify()
+{'minimal': 343025, 'reducible': 480366, 'composite_or_nonhyp': 4955, 'unknown': 79}
+tried 1320400, kept 1348 in 900s; {'wrong_size': 759866, 'simplify_reduces': 559171, 'reducible': 991, 'minimal(not in census<=n-1)': 357, 'nonhyperbolic': 15}
+tried 1334000, kept 1360 in 900s; {'simplify_reduces': 563808, 'wrong_size': 768817, 'reducible': 1012, 'minimal(not in census<=n-1)': 348, 'nonhyperbolic': 15}
+tried 1329600, kept 1380 in 900s; {'wrong_size': 765660, 'simplify_reduces': 562545, 'minimal(not in census<=n-1)': 370, 'reducible': 1010, 'nonhyperbolic': 15}

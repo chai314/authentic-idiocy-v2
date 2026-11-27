@@ -1,0 +1,12 @@
+train 19480 (<= level 12), val 3519, level-14 unseen-knot sample 60000 of 615428 (reducible share 0.444)
+hand features in 19s
+classical+faces (HGB)                      AUC 0.895  AP 0.849
+orbit variants of the test set in 2s
+graph network plain seed 0                 AUC 0.931  AP 0.898
+graph network plain seed 0 + orbit averaging AUC 0.940  AP 0.910
+graph network plain seed 1                 AUC 0.930  AP 0.895
+graph network plain seed 1 + orbit averaging AUC 0.938  AP 0.905
+graph network aug seed 0                   AUC 0.946  AP 0.910
+graph network aug seed 0 + orbit averaging AUC 0.952  AP 0.921
+graph network aug seed 1                   AUC 0.945  AP 0.902
+graph network aug seed 1 + orbit averaging AUC 0.951  AP 0.914

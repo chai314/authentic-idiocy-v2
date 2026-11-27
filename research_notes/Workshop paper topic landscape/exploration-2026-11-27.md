@@ -44,13 +44,45 @@ Reading: classical theory (Turaev genus, Jones span) recovers most of what a gra
 the network is competitive with a theory-driven feature stack and gains +2.6 AUC and +5.5 AP over it from the diagram alone.
 The weak spot of every model is the hard minimal diagrams that are non-adequate.
 
-## Next checks (in progress when this note was written)
-* Invariance of the label under mirror, orientation reversal, rotation and Reidemeister-3 moves (the label depends only on the
-  knot and the crossing count): measure the network's invariance violation and whether augmentation improves OOD
-  (`symmetry_eval.py`).
-* Level 14 as a two-level out-of-distribution test (828,425 survivors generated; labelling in progress).
-* Stacking the network with the classical features; reducibility score as a gate for the guided search of the pilot.
-* Interpretation: where does the network beat the classical stack (non-adequate, which Turaev genus)?
+## Symmetry and out-of-distribution results (all trained on levels <= 12 only, 19,480 diagrams)
+
+The label depends only on the knot and the crossing count, so it is exactly invariant under mirroring, orientation reversal,
+rotation of the diagram, and Reidemeister-3 moves. **The plain network is not invariant**: on 10,000 level-13 test diagrams
+8.6-8.9% of threshold decisions flip under mirroring, 5.6-5.9% under an R3 walk (mean |dp| 0.06-0.09). Training with label-preserving
+augmentation (mirror, R3 walk of 1-4 moves, both; 3 extra copies per diagram) lowers the flips to 5.3-6.1% (mirror) and 4.6-5.0% (R3).
+Orbit averaging (mean over identity, mirror, reverse, rotate) makes the predictor exactly invariant under those three at inference.
+
+| test set (unseen knots) | classical + faces (HGB) | network, plain | + orbit avg | network, augmented | + orbit avg |
+|---|---|---|---|---|---|
+| level 13, census (n = 71,474; 12.8% reducible): AUC | 0.935 | 0.963 | not run | 0.969 | not run |
+| level 13: AP | 0.627 | 0.80 | not run | 0.78 | not run |
+| level 14, census (n = 60,000 sample of 615,428; 44.4% reducible): AUC | 0.895 | 0.931 / 0.930 | 0.940 / 0.938 | 0.946 / 0.945 | **0.952 / 0.951** |
+| level 14: AP | 0.849 | 0.898 / 0.895 | 0.910 / 0.905 | 0.910 / 0.902 | **0.921 / 0.914** |
+| random 15-crossing diagrams, independent generator (n = 3,249; 66.9% reducible): AUC | 0.877 | 0.911 / 0.906 | 0.921 / 0.918 | 0.928 / 0.930 | **0.935 / 0.935** |
+| random 15: AP | 0.916 | 0.948 / 0.943 | 0.954 / 0.951 | 0.953 / 0.953 | **0.960 / 0.955** |
+
+Two seeds per cell except level 13 (three). Augmentation gives +1.5 AUC at level 14 and +1.9 at random level 15 but lowers AP at level 13
+(0.80 to 0.78): the gain is not uniform. Level-15 labels are exact because the census up to 14 is complete: a 15-crossing diagram of a
+hyperbolic knot is reducible iff its census id is in the census, minimal otherwise. Those diagrams come from `spherogram.random_link`
+(uniform random planar maps, `simplify()` survivors only; 0.1% of draws survive), a different distribution from the census enumeration.
+
+Two consequences worth stating plainly:
+1. **The census itself decides every one of these diagrams exactly** (identify the knot with `snapcanon`, look up its level, 1.5 ms).
+   The classifier is therefore a study of what a diagram reveals about its own reducibility, and a pre-filter for settings where
+   identification or an exhaustive table is unavailable (diagrams far beyond the tables, non-hyperbolic knots); it is not a
+   replacement for lookup within the tables. Any paper must say this up front.
+2. **No certificate comes from the classifier.** A positive prediction is certified only by an explicit move sequence (the guided search
+   of the pilot); a negative prediction is never a proof of minimality.
+
+## Open checks before this can be called a result
+* Complementarity: stack the network with the classical features (out-of-fold) and measure the gain; analyse errors by Turaev genus and
+  adequacy (where does the network beat theory, where does it fail?).
+* Reducibility score as a gate for the guided search: certificates found per CPU-second against searching every survivor.
+* Depth of hiding: relate the network's confidence to the exact Reidemeister distance to a smaller diagram (the pilot's BFS expert).
+* More seeds and a train-on-level-13 variant for level 14; a train-size curve; the level-13 orbit-averaged numbers.
+* An architecture invariant by construction (or a canonical-orientation encoding) instead of augmentation plus averaging.
+* Prior-art: three searches found no census-labelled reducibility benchmark; an unread NeurIPS 2026 entry (BruKnot) and arXiv 2603.07955
+  must be read before claiming novelty.
 
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,

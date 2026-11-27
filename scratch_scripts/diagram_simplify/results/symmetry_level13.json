@@ -1,0 +1,74 @@
+{
+ "plain seed 0": {
+  "auc": 0.9627891377974069,
+  "ap": 0.802846558535108,
+  "mean|dp| mirror": 0.09340224415063858,
+  "flip mirror": 0.0871,
+  "mean|dp| reverse": 0.08587641268968582,
+  "flip reverse": 0.0825,
+  "mean|dp| rotate": 0.09087874740362167,
+  "flip rotate": 0.0846,
+  "mean|dp| r3": 0.06000804528594017,
+  "flip r3": 0.0563
+ },
+ "plain seed 1": {
+  "auc": 0.9617651492783454,
+  "ap": 0.7949663780466528,
+  "mean|dp| mirror": 0.09071463346481323,
+  "flip mirror": 0.0865,
+  "mean|dp| reverse": 0.08519760519266129,
+  "flip reverse": 0.083,
+  "mean|dp| rotate": 0.09434238076210022,
+  "flip rotate": 0.0923,
+  "mean|dp| r3": 0.06077035516500473,
+  "flip r3": 0.0571
+ },
+ "plain seed 2": {
+  "auc": 0.9630888852808457,
+  "ap": 0.8048074640763225,
+  "mean|dp| mirror": 0.09539657086133957,
+  "flip mirror": 0.0888,
+  "mean|dp| reverse": 0.08616529405117035,
+  "flip reverse": 0.0794,
+  "mean|dp| rotate": 0.09417963773012161,
+  "flip rotate": 0.0889,
+  "mean|dp| r3": 0.06216370686888695,
+  "flip r3": 0.0588
+ },
+ "aug seed 0": {
+  "auc": 0.9692798910452665,
+  "ap": 0.7945204920034935,
+  "mean|dp| mirror": 0.06384602189064026,
+  "flip mirror": 0.0615,
+  "mean|dp| reverse": 0.0714937150478363,
+  "flip reverse": 0.0681,
+  "mean|dp| rotate": 0.07151716947555542,
+  "flip rotate": 0.0697,
+  "mean|dp| r3": 0.05052144452929497,
+  "flip r3": 0.0501
+ },
+ "aug seed 1": {
+  "auc": 0.9687847179928897,
+  "ap": 0.7771478522735284,
+  "mean|dp| mirror": 0.05488539859652519,
+  "flip mirror": 0.0534,
+  "mean|dp| reverse": 0.06507903337478638,
+  "flip reverse": 0.0634,
+  "mean|dp| rotate": 0.06454472988843918,
+  "flip rotate": 0.062,
+  "mean|dp| r3": 0.04746662452816963,
+  "flip r3": 0.0459
+ },
+ "aug seed 2": {
+  "auc": 0.9692582260074575,
+  "ap": 0.7788599201410877,
+  "mean|dp| mirror": 0.057670872658491135,
+  "flip mirror": 0.0579,
+  "mean|dp| reverse": 0.06945963948965073,
+  "flip reverse": 0.0672,
+  "mean|dp| rotate": 0.07125328481197357,
+  "flip rotate": 0.0688,
+  "mean|dp| r3": 0.0491817370057106,
+  "flip r3": 0.0481
+ }
+}
