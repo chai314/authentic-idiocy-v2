@@ -1,0 +1,9 @@
+KnotInfo hyperbolic knots <= 13 crossings: 12965 | identified in the census file: 12955 | not found: 0
+census level == KnotInfo crossing number: 12955 of 12955 (100.000%)
+mismatches by (KnotInfo n, census level): {}
+not found by crossing number: {}
+duplicates (two KnotInfo knots with the same census id, up to mirror): 0
+
+real	0m36.850s
+user	1m27.656s
+sys	0m1.052s
