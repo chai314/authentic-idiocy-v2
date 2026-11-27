@@ -1,0 +1,26 @@
+{
+ "n": 6000,
+ "reducible_share": 0.13133333333333333,
+ "certified_by_random_search": 666,
+ "budget": 300,
+ "curves": {
+  "network (augmented + orbit)": {
+   "cost_to_50%_of_certificates": 49418.0,
+   "cost_to_80%_of_certificates": 129314.0,
+   "cost_to_95%_of_certificates": 212823.0,
+   "top_fraction_diagrams_for_95%": 0.18633333333333332
+  },
+  "classical + faces HGB": {
+   "cost_to_50%_of_certificates": 104216.0,
+   "cost_to_80%_of_certificates": 219483.0,
+   "cost_to_95%_of_certificates": 388931.0,
+   "top_fraction_diagrams_for_95%": 0.2845
+  },
+  "random order": {
+   "cost_to_50%_of_certificates": 841164.05,
+   "cost_to_80%_of_certificates": 1339703.15,
+   "cost_to_95%_of_certificates": 1588621.4
+  }
+ },
+ "total_cost_search_everything": 1671450.0
+}
