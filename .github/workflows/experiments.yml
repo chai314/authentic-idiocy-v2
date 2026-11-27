@@ -1,0 +1,92 @@
+name: experiments
+
+# Parallel SnapPy experiments for the signature-refinement thread (designed twist grids and fixed-base sweeps).
+# Triggered by pushing a file named ci_jobs/RUN_* on the working branch, or by hand. Results are merged by the last job and pushed to the
+# branch `ci-results` (one directory per run). Every job has a hard timeout; the whole queue is budgeted at roughly 300 runner-minutes.
+on:
+  push:
+    branches: [claude/lucid-bohr-y10vt0]
+    paths: ['ci_jobs/RUN_*']
+  workflow_dispatch:
+
+concurrency:
+  group: experiments
+  cancel-in-progress: false
+
+jobs:
+  twist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: twist_l2a, grid: "2:10", reps: 25, off: 200000}
+          - {name: twist_l2b, grid: "2:10", reps: 25, off: 300000}
+          - {name: twist_l3,  grid: "3:6",  reps: 40, off: 400000}
+          - {name: twist_l4,  grid: "4:6",  reps: 40, off: 500000}
+          - {name: twist_l5,  grid: "5:4",  reps: 40, off: 600000}
+          - {name: twist_l6,  grid: "6:3",  reps: 40, off: 700000}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install snappy==3.3.2 spherogram==2.4.1 numpy pandas
+      - run: |
+          mkdir -p out
+          python -I -u scratch_scripts/davies_audit/theorem_test/designed_twist.py out/${{ matrix.name }}.csv ${{ matrix.reps }} 2 "${{ matrix.grid }}" ${{ matrix.off }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: out/}
+
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: sweep_l2, ls: "2", bases: 40}
+          - {name: sweep_l3, ls: "3", bases: 40}
+          - {name: sweep_l4, ls: "4", bases: 40}
+          - {name: sweep_l5, ls: "5", bases: 40}
+          - {name: sweep_l6, ls: "6", bases: 40}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install snappy==3.3.2 spherogram==2.4.1 numpy pandas
+      - run: |
+          mkdir -p out
+          python -I -u scratch_scripts/davies_audit/theorem_test/designed_sweep.py out/${{ matrix.name }}.csv ${{ matrix.bases }} 2 "${{ matrix.ls }}" 1000
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.name }}", path: out/}
+
+  collect:
+    needs: [twist, sweep]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {path: collected, merge-multiple: true}
+      - name: Push results to branch ci-results
+        run: |
+          set -e
+          ls -la collected || true
+          git config user.name chai314
+          git config user.email 115876630+chai314@users.noreply.github.com
+          mkdir -p /tmp/res && cp -r collected/. /tmp/res/
+          if git ls-remote --exit-code --heads origin ci-results >/dev/null 2>&1; then
+            git fetch origin ci-results && git checkout -B ci-results origin/ci-results
+          else
+            git checkout --orphan ci-results && git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p runs/${{ github.run_id }}
+          cp -r /tmp/res/. runs/${{ github.run_id }}/
+          git add runs
+          git commit -m "Experiment results, run ${{ github.run_id }}" || echo "nothing to commit"
+          git push origin ci-results

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 from concurrent.futures import ThreadPoolExecutor
 
-MMAX = {2: 12, 3: 8, 4: 5, 5: 3}
+MMAX = {2: 12, 3: 8, 4: 5, 5: 3, 6: 2}
 
 
 def make_fixed(l, base_id):
@@ -60,7 +60,9 @@ if __name__ == "__main__":
         print(json.dumps(r, default=float))
         sys.exit(0)
     out, nb = sys.argv[1], int(sys.argv[2]); procs = int(sys.argv[3]) if len(sys.argv) > 3 else 4
-    jobs = [(l, b, m) for l in MMAX for b in range(nb) for m in range(1, MMAX[l] + 1)]
+    ls = [int(x) for x in sys.argv[4].split(",")] if len(sys.argv) > 4 else [l for l in MMAX if l <= 5]     # which linking numbers
+    off = int(sys.argv[5]) if len(sys.argv) > 5 else 0                                                      # base-id offset (new bases)
+    jobs = [(l, off + b, m) for l in ls for b in range(nb) for m in range(1, MMAX[l] + 1)]
 
     def run(job):
         try:
