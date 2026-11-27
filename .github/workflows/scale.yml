@@ -1,0 +1,79 @@
+name: scale
+
+# Run 2 for the hidden-reducibility classifier: scale-up (full levels <= 13 pool, optional level-14 sample), experiment `scale` of classifier_cloud.py.
+# Data come from the orphan branch `data-census`. Triggered by pushing a file ci_jobs/SCALE_* on the working branch, or by hand.
+# Results are merged by the last job onto branch `ci-results` under runs/<run_id>/. Budget: about 300 runner-minutes; every job has a hard timeout.
+on:
+  push:
+    branches: [claude/lucid-bohr-y10vt0]
+    paths: ['ci_jobs/SCALE_*']
+  workflow_dispatch:
+
+concurrency:
+  group: scale
+  cancel-in-progress: false
+
+jobs:
+  exp:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: s13_h64_s0,  args: "seeds=0 sizes=20000,40000,80000,full hidden=64",  timeout: 110}
+          - {name: s13_h64_s1,  args: "seeds=1 sizes=20000,40000,80000,full hidden=64",  timeout: 110}
+          - {name: s13_h64_s2,  args: "seeds=2 sizes=20000,40000,80000,full hidden=64",  timeout: 110}
+          - {name: s13_h128_s0, args: "seeds=0 sizes=full hidden=128",                    timeout: 110}
+          - {name: s13_h128_s1, args: "seeds=1 sizes=full hidden=128",                    timeout: 110}
+          - {name: s14_h64_s0,  args: "seeds=0 sizes=full hidden=64 extra14=150000",      timeout: 150}
+          - {name: s14_h128_s0, args: "seeds=0 sizes=full hidden=128 extra14=150000",     timeout: 150}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: code}
+      - uses: actions/checkout@v4
+        with: {ref: data-census, path: data}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Install (CPU torch, regina, sklearn)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy scipy scikit-learn regina
+      - name: Run experiment
+        env: {THREADS: "2", OMP_NUM_THREADS: "2"}
+        run: |
+          mkdir -p out
+          python -I -u code/scratch_scripts/diagram_simplify/classifier_cloud.py scale data out/${{ matrix.name }}.json ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.name }}", path: out/}
+
+  collect:
+    needs: [exp]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@v4
+        with: {path: collected, merge-multiple: true}
+      - name: Push results to branch ci-results
+        run: |
+          set -e
+          ls -la collected || true
+          git config user.name chai314
+          git config user.email 115876630+chai314@users.noreply.github.com
+          mkdir -p /tmp/res && cp -r collected/. /tmp/res/
+          if git ls-remote --exit-code --heads origin ci-results >/dev/null 2>&1; then
+            git fetch origin ci-results && git checkout -B ci-results origin/ci-results
+          else
+            git checkout --orphan ci-results && git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p runs/${{ github.run_id }}
+          cp -r /tmp/res/. runs/${{ github.run_id }}/
+          git add runs
+          git commit -m "Scale-up results, run ${{ github.run_id }}" || echo "nothing to commit"
+          git push origin ci-results

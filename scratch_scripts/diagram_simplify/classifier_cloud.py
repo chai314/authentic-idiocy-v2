@@ -14,6 +14,7 @@ independent random 15-crossing set (R15). Labels are exact (census). See researc
   gate   reducibility score as a gate for certified search: certificates per search expansion, network vs classical vs random ordering
   r3tta  test-time averaging over mirror/reverse/rotate and over random Reidemeister-3 walks of the test diagram
   seeds  headline numbers, plain / augmented / orbit-averaged, for the given seeds
+  scale  train on the full levels <= 13 pool (+ optional level-14 sample): AUC at knot-unseen level 14 and R15, plain and orbit-averaged
 """
 import sys, os, json, gzip, time, random, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -347,7 +348,31 @@ def exp_seeds(data, out, args):
         json.dump(res, open(out, "w"), indent=1)
 
 
-EXPS = dict(lc=exp_lc, depth=exp_depth, probe=exp_probe, hiding=exp_hiding, gate=exp_gate, r3tta=exp_r3tta, seeds=exp_seeds)
+def exp_scale(data, out, args):
+    """Train on the full levels <= 13 pool (optionally plus a sample of level 14 from a random half of its knots); test on knot-unseen level 14 and R15."""
+    seeds = [int(x) for x in args.get("seeds", "0").split(",")]; hidden = int(args.get("hidden", "64")); layers = int(args.get("layers", "5"))
+    extra14 = int(args.get("extra14", "0")); sizes = args.get("sizes", "full").split(",")
+    P, Y, N, K = data.train_set(); d13 = load(f"{data.d}/surv_13.txt.gz")
+    allP, allY, allN, allK = P + d13[0], np.concatenate([Y, d13[1]]), np.concatenate([N, d13[2]]), np.concatenate([K, d13[3]])
+    if extra14:
+        path = f"{data.d}/surv_14.txt.gz"; ids14 = np.array([line.split()[3] for line in opn(path)]); uk = np.unique(ids14)
+        np.random.default_rng(7).shuffle(uk); half = set(uk[:len(uk) // 2].tolist()); cand = np.array([j for j, k in enumerate(ids14) if k in half])
+        pick = np.random.default_rng(8).choice(cand, size=min(extra14 if not QUICK else 500, len(cand)), replace=False)
+        d14 = load(path, keep=set(pick.tolist()))
+        allP, allY, allN, allK = allP + d14[0], np.concatenate([allY, d14[1]]), np.concatenate([allN, d14[2]]), np.concatenate([allK, d14[3]])
+    log(f"pool: {len(allP)} diagrams ({len(set(allK.tolist()))} knots), reducible share {allY.mean():.3f}"); res = {}
+    for seed in seeds:
+        for sz in sizes:
+            size = len(allP) if sz == "full" else int(sz)
+            if QUICK: size = min(size, 3000)
+            sub = np.random.default_rng(seed).choice(len(allP), size=min(size, len(allP)), replace=False)
+            net = train([allP[i] for i in sub], allY[sub], allN[sub], seed, layers=layers, hidden=hidden)
+            knots = set(allK[sub].tolist()); key = f"pool13+14sample={extra14} size={len(sub)} layers={layers} hidden={hidden} seed={seed}"
+            res[key] = {"plain": evaluate(data, net, knots, names=("L14", "R15")), "orbit": evaluate(data, net, knots, orbit=True, names=("L14", "R15"))}
+            log("scale", key, {c: {t: round(v["auc"], 3) for t, v in r.items() if v.get("auc")} for c, r in res[key].items()}); json.dump(res, open(out, "w"), indent=1)
+
+
+EXPS = dict(scale=exp_scale, lc=exp_lc, depth=exp_depth, probe=exp_probe, hiding=exp_hiding, gate=exp_gate, r3tta=exp_r3tta, seeds=exp_seeds)
 
 if __name__ == "__main__":
     exp, d, out = sys.argv[1:4]
