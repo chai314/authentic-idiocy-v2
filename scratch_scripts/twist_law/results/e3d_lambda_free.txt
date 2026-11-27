@@ -1,0 +1,16 @@
+non-alternating rows: 6563
+
+=== lambda-INCLUDED baseline + crossing number ===
+tau=0.9: CV R^2 base 0.615 -> +classes 0.641 | OOD(14) base 0.517 -> 0.546 | beta(lk=0) +1.619+-0.094  beta(odd) -0.327+-0.111  beta(even!=0) +1.382+-0.095
+tau=1.2: CV R^2 base 0.615 -> +classes 0.675 | OOD(14) base 0.517 -> 0.582 | beta(lk=0) +1.257+-0.050  beta(odd) -0.701+-0.066  beta(even!=0) +1.137+-0.049
+tau=1.5: CV R^2 base 0.615 -> +classes 0.715 | OOD(14) base 0.517 -> 0.625 | beta(lk=0) +0.937+-0.032  beta(odd) -0.970+-0.043  beta(even!=0) +0.887+-0.030
+
+=== lambda-FREE baseline ===
+tau=0.9: CV R^2 base 0.524 -> +classes 0.560 | OOD(14) base 0.380 -> 0.405 | beta(lk=0) +1.601+-0.102  beta(odd) -0.754+-0.106  beta(even!=0) +1.668+-0.104
+tau=1.2: CV R^2 base 0.524 -> +classes 0.603 | OOD(14) base 0.380 -> 0.447 | beta(lk=0) +1.210+-0.054  beta(odd) -0.987+-0.061  beta(even!=0) +1.278+-0.053
+tau=1.5: CV R^2 base 0.524 -> +classes 0.653 | OOD(14) base 0.380 -> 0.510 | beta(lk=0) +0.874+-0.034  beta(odd) -1.146+-0.039  beta(even!=0) +0.947+-0.032
+
+=== lambda-FREE baseline + crossing number ===
+tau=0.9: CV R^2 base 0.540 -> +classes 0.584 | OOD(14) base 0.433 -> 0.480 | beta(lk=0) +1.889+-0.100  beta(odd) -0.558+-0.104  beta(even!=0) +1.876+-0.102
+tau=1.2: CV R^2 base 0.540 -> +classes 0.632 | OOD(14) base 0.433 -> 0.532 | beta(lk=0) +1.439+-0.053  beta(odd) -0.797+-0.059  beta(even!=0) +1.444+-0.051
+tau=1.5: CV R^2 base 0.540 -> +classes 0.679 | OOD(14) base 0.433 -> 0.586 | beta(lk=0) +1.051+-0.033  beta(odd) -0.961+-0.039  beta(even!=0) +1.079+-0.031
