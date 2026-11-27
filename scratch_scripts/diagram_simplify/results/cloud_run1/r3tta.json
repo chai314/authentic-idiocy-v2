@@ -1,0 +1,50 @@
+{
+ "identity": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9458203577735667,
+  "ap": 0.907076404454728
+ },
+ "orbit (mirror, reverse, rotate)": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9514463639612722,
+  "ap": 0.9171789974231748
+ },
+ "identity + 1 R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9484495577611218,
+  "ap": 0.913466695107832
+ },
+ "identity + 2 R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9494816955723867,
+  "ap": 0.9144542550941442
+ },
+ "identity + 4 R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.949709233073889,
+  "ap": 0.9135846932217183
+ },
+ "identity + 8 R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9499599522639748,
+  "ap": 0.9135092727138878
+ },
+ "identity + 16 R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9500665667359441,
+  "ap": 0.9135776309950888
+ },
+ "orbit + all R3 walks": {
+  "n": 20000,
+  "reducible_share": 0.4411,
+  "auc": 0.9517195397783782,
+  "ap": 0.9168230568427687
+ }
+}

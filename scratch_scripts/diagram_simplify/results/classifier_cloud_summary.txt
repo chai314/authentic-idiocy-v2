@@ -1,0 +1,74 @@
+== learning curves: AUC (knot-unseen), network vs classical+faces HGB, by training-set size (mean over seeds)
+  levels<=12   n_train=   500 | hgb L13: 0.916 | hgb L14: 0.879 | hgb R15: 0.879 | net L13: 0.751 | net L14: 0.744 | net R15: 0.751  (seeds: 2)
+  levels<=12   n_train=  1000 | hgb L13: 0.923 | hgb L14: 0.890 | hgb R15: 0.878 | net L13: 0.821 | net L14: 0.816 | net R15: 0.815  (seeds: 2)
+  levels<=12   n_train=  2000 | hgb L13: 0.924 | hgb L14: 0.892 | hgb R15: 0.882 | net L13: 0.878 | net L14: 0.867 | net R15: 0.852  (seeds: 2)
+  levels<=12   n_train=  5000 | hgb L13: 0.925 | hgb L14: 0.896 | hgb R15: 0.876 | net L13: 0.923 | net L14: 0.906 | net R15: 0.882  (seeds: 2)
+  levels<=12   n_train= 10000 | hgb L13: 0.924 | hgb L14: 0.894 | hgb R15: 0.872 | net L13: 0.940 | net L14: 0.919 | net R15: 0.893  (seeds: 2)
+  levels<=12   n_train= 19480 | hgb L13: 0.934 | hgb L14: 0.894 | hgb R15: 0.878 | net L13: 0.962 | net L14: 0.931 | net R15: 0.910  (seeds: 2)
+  levels<=13   n_train= 81511 | net L14: 0.961 | net R15: 0.942  (seeds: 1)
+  levels<=13   n_train= 83402 | net L14: 0.959 | net R15: 0.937  (seeds: 1)
+
+== depth / width ablation: AUC by configuration (mean over seeds)
+  layers=1 hidden= 64 params=  78465 | L13: 0.911 | L14: 0.865 | R15: 0.849
+  layers=2 hidden= 64 params= 148289 | L13: 0.945 | L14: 0.908 | R15: 0.886
+  layers=3 hidden= 64 params= 218113 | L13: 0.955 | L14: 0.919 | R15: 0.895
+  layers=5 hidden= 16 params=  22625 | L13: 0.933 | L14: 0.894 | R15: 0.869
+  layers=5 hidden= 32 params=  89793 | L13: 0.956 | L14: 0.921 | R15: 0.898
+  layers=5 hidden= 64 params= 357761 | L13: 0.962 | L14: 0.930 | R15: 0.909
+  layers=5 hidden=128 params=1428225 | L13: 0.966 | L14: 0.937 | R15: 0.914
+  layers=8 hidden= 64 params= 567233 | L13: 0.965 | L14: 0.935 | R15: 0.911
+
+== probes of the pooled embedding (trained vs random-init network; R2 for numeric targets, AUC for flags)
+  turaev_genus             trained: 0.899 (R2) | random init: 0.853 (R2)
+  s_A                      trained: 0.710 (R2) | random init: 0.651 (R2)
+  s_B                      trained: 0.662 (R2) | random init: 0.620 (R2)
+  adequate_A               trained: 0.993 (AUC) | random init: 0.956 (AUC)
+  adequate_B               trained: 0.996 (AUC) | random init: 0.956 (AUC)
+  jones_span_deviation     trained: 0.550 (R2) | random init: 0.491 (R2)
+  writhe                   trained: 0.942 (R2) | random init: 0.992 (R2)
+  crossings                trained: nan (R2) | random init: nan (R2)
+  reducible (label)        trained: 0.965 (AUC) | random init: 0.755 (AUC)
+
+== depth of hiding (train <= 11, test level-12 reducible diagrams of unseen knots)
+{'n_reducible': 1552, 'solved_fraction': 0.9871134020618557, 'budget': 4000, 'seconds': 113.31128144264221, 'mean_p_unsolved': 0.4154750406742096, 'mean_p_minimal': 0.13119320571422577, 'spearman_p_vs_depth_solved': -0.35870956071631555, 'auc_reducible_vs_minimal': 0.9633353092783505, 'auc_solved_vs_unsolved_reducible': 0.8063968668407311}
+  smaller diagram found at BFS depth 2: n=3, mean p=0.873, median p=0.959
+  smaller diagram found at BFS depth 3: n=11, mean p=0.923, median p=0.963
+  smaller diagram found at BFS depth 4: n=17, mean p=0.777, median p=0.781
+  smaller diagram found at BFS depth 5: n=386, mean p=0.875, median p=0.974
+  smaller diagram found at BFS depth 6: n=422, mean p=0.843, median p=0.939
+  smaller diagram found at BFS depth 7: n=308, mean p=0.798, median p=0.894
+  smaller diagram found at BFS depth 8: n=152, mean p=0.710, median p=0.788
+  smaller diagram found at BFS depth 9: n=75, mean p=0.711, median p=0.746
+  smaller diagram found at BFS depth 10: n=55, mean p=0.659, median p=0.744
+  smaller diagram found at BFS depth 11: n=43, mean p=0.610, median p=0.654
+  smaller diagram found at BFS depth 12: n=25, mean p=0.532, median p=0.505
+  smaller diagram found at BFS depth 13: n=19, mean p=0.620, median p=0.632
+  smaller diagram found at BFS depth 14: n=5, mean p=0.290, median p=0.197
+  smaller diagram found at BFS depth 15: n=3, mean p=0.418, median p=0.295
+  smaller diagram found at BFS depth 16: n=4, mean p=0.683, median p=0.801
+  smaller diagram found at BFS depth 17: n=1, mean p=0.594, median p=0.594
+  smaller diagram found at BFS depth 18: n=2, mean p=0.545, median p=0.545
+  smaller diagram found at BFS depth 21: n=1, mean p=0.340, median p=0.340
+
+== gate: search cost (random-priority search expansions) to reach a fraction of all certifiable diagrams
+{'n': 6000, 'reducible_share': 0.13133333333333333, 'certified_by_random_search': 666, 'budget': 300, 'total_cost_search_everything': 1671450.0}
+  network (augmented + orbit)      cost_to_50%_of_certificates: 49,418, cost_to_80%_of_certificates: 129,314, cost_to_95%_of_certificates: 212,823, top_fraction_diagrams_for_95%: 0.186
+  classical + faces HGB            cost_to_50%_of_certificates: 104,216, cost_to_80%_of_certificates: 219,483, cost_to_95%_of_certificates: 388,931, top_fraction_diagrams_for_95%: 0.284
+  random order                     cost_to_50%_of_certificates: 841,164, cost_to_80%_of_certificates: 1,339,703, cost_to_95%_of_certificates: 1,588,621
+
+== test-time averaging on level-14 knot-unseen diagrams
+  identity                             AUC 0.946  AP 0.907
+  orbit (mirror, reverse, rotate)      AUC 0.951  AP 0.917
+  identity + 1 R3 walks                AUC 0.948  AP 0.913
+  identity + 2 R3 walks                AUC 0.949  AP 0.914
+  identity + 4 R3 walks                AUC 0.950  AP 0.914
+  identity + 8 R3 walks                AUC 0.950  AP 0.914
+  identity + 16 R3 walks               AUC 0.950  AP 0.914
+  orbit + all R3 walks                 AUC 0.952  AP 0.917
+
+== headline numbers over seeds: mean +- sd (AUC | AP)
+  plain                L13: 0.962+-0.001 | 0.794 | L14: 0.930+-0.001 | 0.895 | R15: 0.909+-0.001 | 0.946
+  (classical+faces HGB) L13: 0.933 | 0.645 | L14: 0.895 | 0.844 | R15: 0.875 | 0.918
+  plain + orbit        L13: 0.966+-0.001 | 0.814 | L14: 0.938+-0.001 | 0.904 | R15: 0.920+-0.000 | 0.953
+  augmented            L13: 0.969+-0.000 | 0.781 | L14: 0.944+-0.001 | 0.902 | R15: 0.928+-0.001 | 0.952
+  augmented + orbit    L13: 0.973+-0.000 | 0.819 | L14: 0.951+-0.001 | 0.913 | R15: 0.934+-0.000 | 0.956

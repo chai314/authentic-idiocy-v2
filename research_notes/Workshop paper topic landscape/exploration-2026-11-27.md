@@ -236,6 +236,55 @@ genus 2 0.897 / 0.931 / 0.951; genus >= 3 0.781 / 0.897 / 0.926, so the network'
 Rank-averaging the augmented network with the classical model gives 0.945 (level 14), below the augmented network alone (0.954): the network subsumes the
 classical features, no complementarity.
 
+## Classifier direction chosen by the owner (2026-11-27): cloud run 1 (18 minutes wall time, run 46016109259)
+
+Owner's instruction: take the classifier, derive new independent results, use the cloud cores. Everything below is knot-unseen test data (levels 13 and 14 of the
+census, and the independent random 15-crossing set R15), labels exact, networks trained on levels <= 12 unless stated; JSON outputs in
+`scratch_scripts/diagram_simplify/results/cloud_run1/`, tables in `classifier_cloud_summary.txt`; script `classifier_cloud.py`, workflow `classifier.yml`
+(data on branch `data-census`).
+
+**Independent validation of the labels.** The census level of every hyperbolic knot up to 13 crossings equals KnotInfo's crossing number: 12,955 of 12,955, 0 mismatches,
+0 duplicate ids (`label_check_knotinfo.py`; the other 10 of the 12,965 KnotInfo knots are non-hyperbolic).
+
+**Data scaling (2 seeds).** AUC at L13 / L14 / R15. Network trained on n diagrams of levels <= 12: n = 500: 0.751 / 0.744 / 0.751; 1,000: 0.821 / 0.816 / 0.815;
+2,000: 0.878 / 0.867 / 0.852; 5,000: 0.923 / 0.906 / 0.882; 10,000: 0.940 / 0.919 / 0.893; 19,480: 0.962 / 0.931 / 0.910. The classical + faces model is flat from 1,000
+diagrams on (0.92-0.93 / 0.88-0.90 / 0.87-0.88): the network overtakes it at about 5,000 diagrams and has not saturated. Adding all diagrams of a random half of the level-13
+knots (about 62,000 more, total 81,500-83,400) gives L14 **0.961 / 0.959** and R15 **0.942 / 0.937** (one seed each): +3 AUC points at one more level of data.
+
+**Receptive field and width (hidden 64 unless noted; L13 / L14 / R15).** 1 layer: 0.911 / 0.865 / 0.849; 2: 0.945 / 0.908 / 0.886; 3: 0.955 / 0.919 / 0.895;
+5: 0.962 / 0.930 / 0.909; 8: 0.965 / 0.935 / 0.911. Width at 5 layers: 16 (22.6k parameters): 0.933 / 0.894 / 0.869; 32: 0.956 / 0.921 / 0.898; 64: 0.962 / 0.930 / 0.909;
+128 (1.4M parameters): 0.966 / 0.937 / 0.914. So detecting hidden reducibility needs about 3-5 hops of message passing (one hop already reaches 0.91 at level 13)
+and the model is capacity-limited, not overfitting.
+
+**Probes of the pooled embedding (trained vs random-init network, 20,000 level-13 diagrams).** Turaev genus R^2 0.899 vs 0.853; s_A 0.710 vs 0.651; s_B 0.662 vs 0.620;
+adequacy A / B AUC 0.993 / 0.996 vs 0.956 / 0.956; Jones-span deviation R^2 0.550 vs 0.491; writhe R^2 0.942 vs **0.992 (random is better)**; **the label itself: AUC 0.965 vs 0.755**.
+Reading: a random message-passing network already encodes much classical structure, training adds only modest increments of it, and the label direction is almost absent
+from random features. The network's advantage is not mainly "it learned Turaev genus or adequacy".
+
+**Depth of hiding (new).** Train on levels <= 11, test level-12 reducible diagrams of unseen knots: 1,552 diagrams, a smaller diagram found by breadth-first search
+(R1/R2 removals, R3, up to 40 sampled R2 additions per expansion, budget 4,000 expansions) for 98.7%. Mean network probability by BFS depth of the first smaller diagram:
+depth 5: 0.875 (n = 386); 6: 0.843 (422); 7: 0.798 (308); 8: 0.710 (152); 9: 0.711 (75); 10: 0.659 (55); 11: 0.610 (43); 12: 0.532 (25); 14-21: 0.29-0.68 (about 16 diagrams);
+Spearman(p, depth) = -0.359 over solved diagrams; minimal diagrams mean p = 0.131; unsolved reducible diagrams mean p = 0.415. The deeper a simplification is hidden (more Reidemeister
+moves needed), the less visible it is to the model.
+
+**Gate for certified search (new; 6,000 level-13 unseen diagrams, 13.1% reducible; random-priority move-graph search, budget 300 expansions; 666 diagrams certified).**
+Search expansions needed to certify 50% / 80% / 95% of the certifiable diagrams, searching in the order of the score: network (augmented + orbit) 49,418 / 129,314 / 212,823;
+classical + faces HGB 104,216 / 219,483 / 388,931; random order 841,164 / 1,339,703 / 1,588,621; searching everything costs 1,671,450. So the network gate gives **7.5x fewer
+expansions than random order and 1.8x fewer than the classical model at 95% recall**, with 18.6% of diagrams searched against 28.4% for the classical score. Inference cost
+(about 1.4 ms per diagram) is under 5% of the search cost. Every certificate is an explicit move sequence checked by Regina; the score only orders the work.
+
+**Test-time averaging (level 14, augmented network).** Identity 0.946 AUC / 0.907 AP; orbit (mirror, reverse, rotate) 0.951 / 0.917; identity + k random R3 walks: k = 1: 0.948,
+k = 2: 0.949, k >= 4: 0.950 (saturates); orbit + all R3 walks 0.952 / 0.917. Symmetry averaging is close to saturated.
+
+**Headline numbers (2 seeds, sd <= 0.001), AUC at L13 / L14 / R15.** Classical + faces HGB 0.933 / 0.895 / 0.875; network plain 0.962 / 0.930 / 0.909; plain + orbit 0.966 / 0.938 / 0.920;
+augmented 0.969 / 0.944 / 0.928; augmented + orbit **0.973 / 0.951 / 0.934** (AP at L14: 0.844 classical, 0.895 plain, 0.913 augmented + orbit).
+
+**Caveats to carry into any paper.** (1) The census decides every diagram of these sizes by lookup in 1.5 ms; the gate and the classifier matter where tables or identification
+are unavailable, and the experiments measure learnability, not a replacement for lookup. (2) The move-graph search is restricted (no R1 additions, at most n + 2 crossings, 40 sampled
+R2 additions), so "certified" means reachable inside that space and "unsolved" does not mean minimal. (3) One architecture family, one split protocol, 2-3 seeds; the 13-pool result is one seed per
+size. (4) R15 is a different generator but still small (3,249 unseen diagrams) and 67% reducible. (5) Probes use one trained network and one random initialisation. (6) The old CI workflow
+still runs on every push (see the cost incident above).
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file

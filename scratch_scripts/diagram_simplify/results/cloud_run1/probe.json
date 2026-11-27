@@ -1,0 +1,92 @@
+{
+ "turaev_genus": {
+  "trained": {
+   "metric": "R2",
+   "value": 0.8986498939468058
+  },
+  "random init": {
+   "metric": "R2",
+   "value": 0.8528417819759812
+  }
+ },
+ "s_A": {
+  "trained": {
+   "metric": "R2",
+   "value": 0.7098312873264276
+  },
+  "random init": {
+   "metric": "R2",
+   "value": 0.6509182047330611
+  }
+ },
+ "s_B": {
+  "trained": {
+   "metric": "R2",
+   "value": 0.6621956834843432
+  },
+  "random init": {
+   "metric": "R2",
+   "value": 0.620224956417113
+  }
+ },
+ "adequate_A": {
+  "trained": {
+   "metric": "AUC",
+   "value": 0.9929434634118726
+  },
+  "random init": {
+   "metric": "AUC",
+   "value": 0.95551085011423
+  }
+ },
+ "adequate_B": {
+  "trained": {
+   "metric": "AUC",
+   "value": 0.9955123335291809
+  },
+  "random init": {
+   "metric": "AUC",
+   "value": 0.955817682225667
+  }
+ },
+ "jones_span_deviation": {
+  "trained": {
+   "metric": "R2",
+   "value": 0.5502031982994526
+  },
+  "random init": {
+   "metric": "R2",
+   "value": 0.49055786265894086
+  }
+ },
+ "writhe": {
+  "trained": {
+   "metric": "R2",
+   "value": 0.9420639807939462
+  },
+  "random init": {
+   "metric": "R2",
+   "value": 0.9921303812983397
+  }
+ },
+ "crossings": {
+  "trained": {
+   "metric": "R2",
+   "value": NaN
+  },
+  "random init": {
+   "metric": "R2",
+   "value": NaN
+  }
+ },
+ "reducible (label)": {
+  "trained": {
+   "metric": "AUC",
+   "value": 0.9645697550751682
+  },
+  "random init": {
+   "metric": "AUC",
+   "value": 0.7547291782727092
+  }
+ }
+}
