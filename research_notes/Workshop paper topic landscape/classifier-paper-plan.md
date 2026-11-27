@@ -37,8 +37,9 @@ this depend on the amount of data, the architecture, the label's exact symmetrie
   at most n + 2 crossings, 40 sampled R2 additions, budget 300 or 4,000 expansions).
 * Probes show that a random network already encodes much classical structure; the result is not "the network rediscovered Turaev genus".
 * No theorem; the contribution is empirical, with controls (shuffled labels 0.53, crossing number hidden unchanged, knot-disjoint splits, independent label source, independent generator).
-* Prior art: three searches (2026-11-27) found no census-labelled reducibility benchmark; arXiv 2603.07955 (learned simplification agent, no certification claim) and a NeurIPS 2026 entry (BruKnot,
-  unread; host blocked here) are the closest work and must be read before any novelty statement.
+* Prior art: three searches (2026-11-27) found no census-labelled reducibility benchmark. arXiv 2603.07955 (v6) is now read in full: a PPO agent on unknot diagrams whose network sees a
+  6-number feature vector, not the diagram graph; it has no supervised classification, census labels, held-out-knot splits, scaling or symmetry study and reports its crossing numbers
+  as uncertified upper bounds (see `wiki/papers/2603.07955.md`). The NeurIPS 2026 entry (BruKnot) is still unread (host blocked here) and must be read before any novelty statement.
 
 ## Four-page structure
 1. Introduction and task (0.5 page): hidden simplification, why exact labels, contributions.
