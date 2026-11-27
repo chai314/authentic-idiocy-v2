@@ -128,16 +128,26 @@ Own tests (KnotInfo, 12,955 knots; `ki_known_relations.py`, `ki_which_cusp_featu
   level (levels 11 and 12 gave 551 and 2,176 = all hyperbolic prime knots). The reducibility classifier's minimal class therefore mixes
   alternating (trivially recognised by Turaev genus 0) and non-alternating knots; its non-alternating-only performance must be reported.
 
-**Complete-census test (levels 11-13 done; level 14 computing).** Every hyperbolic prime knot at levels 11-13 (12,712 knots, selection-free;
-alternating flag = Jones span equals crossing number; 366/1288/4877 flagged alternating vs published 367/1288/4878, one knot per level
-differs, not investigated). Knot-level 5-fold CV R^2 for log det, volume vs volume + cusp (lambda, |mu_x|, mu_y):
-alternating 0.936 vs 0.955 (the known relation); **non-alternating 0.547 vs 0.798** (by level: 11 0.652 vs 0.735; 12 0.580 vs 0.732;
-13 0.523 vs 0.775). Extrapolation (train 11-12, test 13): all knots 0.570 vs 0.733; non-alternating 0.440 vs 0.600; alternating
-0.558 vs 0.532 (small, shifted training set). Alternation AUC: volume 0.753 CV / 0.789 extrapolated; with cusp 0.901 / 0.855.
-So within the census the cusp increment for non-alternating knots is robust to the level and survives extrapolation, but it did not
-transfer to my enriched braid-closure family, so it is a statement about minimal-crossing census knots, not a universal law.
-Output: `scratch_scripts/davies_audit/results/census_det_levels11_13.txt`. The level-14 extrapolation (train 11-13 -> 14, 46,970 knots)
-is running (`census_nonalt_geom.py` in six shards) and will be recorded when finished.
+**Complete-census test, levels 11-14 (59,682 hyperbolic prime knots, selection-free).** Alternating flag = Jones span equals crossing number
+(366/1288/4877/19536 flagged vs published 367/1288/4878/19536). Knot-level 5-fold CV R^2 for log det, volume vs volume + cusp (lambda,
+|mu_x|, mu_y), gradient boosting:
+* alternating 0.933 vs 0.954 (the known relation; cusp adds 0.02);
+* **non-alternating 0.520 vs 0.763** (by level: 11 0.652/0.735; 12 0.580/0.732; 13 0.523/0.775; 14 0.498/0.744);
+* extrapolation, train 11-13 -> test 14: all knots 0.560 vs 0.742; **non-alternating 0.435 vs 0.641**; alternating 0.598 vs 0.584 (tree
+  models do not extrapolate in volume, so this number understates the alternating relation);
+* alternation AUC: volume 0.761 CV / 0.802 extrapolated; with cusp 0.903 / 0.875.
+**No concise law emerges.** OLS on level-14 extrapolation: alternating log det = 0.14 vol + 2.8 (R^2 0.70; the slope is near 1/(2 pi) = 0.159, the
+Champanerkar-Kofman-Purcell scale, so this is the known relation); non-alternating log det = 0.25 vol (R^2 0.45), at best 0.52 with the
+meridian length added (linear or log-linear), against 0.64 for boosting. The cusp increment is real and stable across levels, but it is not
+a simple monomial or linear law, and I do not yet have a conjecture. It did not transfer to the enriched braid-closure generator, so it
+describes minimal-crossing census knots, not a universal relation.
+Outputs: `scratch_scripts/davies_audit/results/census_det_levels11_14.txt`, `census_linear_det.txt`, `census_loglinear_det.txt`.
+
+**Net verdict on the atlas.** Verified but modest: the determinant relation is known for alternating knots (Dunfield, Champanerkar-Kofman-
+Purcell, Burton, Friedl-Jackson, Grünbaum); the non-alternating cusp increment (+0.24 R^2, stable to level 14) and cusp-shape alternation
+detection (AUC 0.90, 0.875 extrapolated) are quantified leads without a formula; signed invariants are mostly chirality. Not a breakthrough.
+Open for the Davies-style loop: a closed form for the non-alternating increment, an information (not reliance) test per cusp quantity,
+and a theory check (why would cusp shape know the determinant?).
 
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,

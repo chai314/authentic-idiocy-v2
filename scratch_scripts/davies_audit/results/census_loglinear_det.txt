@@ -1,0 +1,10 @@
+== non-alternating: OLS on logs, fit on levels 11-13, R^2 on level 14 (and coefficients)
+  log vol                                    R2(14) 0.455 | coef lv=+3.62, const -5.70
+  log vol + log lam                          R2(14) 0.467 | coef lv=+3.38, ll=+0.47, const -6.28
+  log vol + log lam + log|mu|                R2(14) 0.523 | coef lv=+3.05, ll=+0.57, lmu2=-2.84, const -4.54
+  log vol + log lam + log mu_x + log mu_y    R2(14) 0.484 | coef lv=+2.28, ll=+1.52, lmx=-0.10, lmy=+0.90, const -6.21
+== alternating: OLS on logs, fit on levels 11-13, R^2 on level 14 (and coefficients)
+  log vol                                    R2(14) 0.451 | coef lv=+2.31, const -1.28
+  log vol + log lam                          R2(14) 0.455 | coef lv=+2.30, ll=+0.03, const -1.34
+  log vol + log lam + log|mu|                R2(14) 0.472 | coef lv=+2.31, ll=+0.06, lmu2=-0.40, const -1.30
+  log vol + log lam + log mu_x + log mu_y    R2(14) 0.474 | coef lv=+2.46, ll=-0.12, lmx=+0.00, lmy=-0.17, const -1.34

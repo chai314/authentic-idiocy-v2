@@ -1,0 +1,26 @@
+n             11    12    13     14
+knots        551  2176  9985  46970
+alternating  366  1288  4877  19536
+(published counts: alternating 367/1288/4878/19536, non-alternating 185/888/5110/27436 at 11/12/13/14)
+
+== log det: knot-level 5-fold CV R^2 inside each stratum
+  level 11-14 all    n= 59682 | volume: 0.626 | volume + cusp (lam,|mu_x|,mu_y): 0.834
+  alternating        n= 26067 | volume: 0.933 | volume + cusp (lam,|mu_x|,mu_y): 0.954
+  non-alternating    n= 33615 | volume: 0.520 | volume + cusp (lam,|mu_x|,mu_y): 0.763
+  non-alt, level 11   n=   185 | volume: 0.652 | volume + cusp (lam,|mu_x|,mu_y): 0.735
+  non-alt, level 12   n=   888 | volume: 0.580 | volume + cusp (lam,|mu_x|,mu_y): 0.732
+  non-alt, level 13   n=  5108 | volume: 0.523 | volume + cusp (lam,|mu_x|,mu_y): 0.775
+  non-alt, level 14   n= 27434 | volume: 0.498 | volume + cusp (lam,|mu_x|,mu_y): 0.744
+
+== extrapolation: train on levels 11-13, test on level 14 (R^2 of log det)
+  all knots        train 12712 test  46970 | volume: 0.560 | volume + cusp (lam,|mu_x|,mu_y): 0.742
+  non-alternating  train  6181 test  27434 | volume: 0.435 | volume + cusp (lam,|mu_x|,mu_y): 0.641
+  alternating      train  6531 test  19536 | volume: 0.598 | volume + cusp (lam,|mu_x|,mu_y): 0.584
+
+== alternating vs non-alternating: AUC (CV inside all levels) and extrapolation (train below top level -> top level)
+  volume                               CV AUC 0.761 | extrapolate to top level AUC 0.802
+  volume + cusp (lam,|mu_x|,mu_y)      CV AUC 0.903 | extrapolate to top level AUC 0.875
+
+real	0m46.432s
+user	0m45.043s
+sys	0m1.001s

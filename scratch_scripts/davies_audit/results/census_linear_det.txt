@@ -1,0 +1,20 @@
+== non-alternating: OLS on logs, fit on levels 11-13, R^2 on level 14 (and coefficients); target log det
+  vol (linear)                               R2(14) 0.446 | coef v=+0.25, const +0.19
+  vol + lam                                  R2(14) 0.452 | coef v=+0.25, lam_=+0.02, const +0.01
+  vol + lam + |mu|                           R2(14) 0.519 | coef v=+0.22, lam_=+0.03, mu2=-1.98, const +3.18
+  vol + lam + mu_x + mu_y                    R2(14) 0.489 | coef v=+0.22, lam_=+0.04, mux=-0.83, muy=-0.78, const +1.60
+  vol + cusp volume                          R2(14) 0.473 | coef v=+0.19, cuspvol=+0.06, const +0.24
+  log vol                                    R2(14) 0.455 | coef lv=+3.62, const -5.70
+  log vol + log lam                          R2(14) 0.467 | coef lv=+3.38, ll=+0.47, const -6.28
+  log vol + log lam + log|mu|                R2(14) 0.523 | coef lv=+3.05, ll=+0.57, lmu2=-2.84, const -4.54
+  log vol + log lam + log mu_x + log mu_y    R2(14) 0.484 | coef lv=+2.28, ll=+1.52, lmx=-0.10, lmy=+0.90, const -6.21
+== alternating: OLS on logs, fit on levels 11-13, R^2 on level 14 (and coefficients); target log det
+  vol (linear)                               R2(14) 0.696 | coef v=+0.14, const +2.83
+  vol + lam                                  R2(14) 0.697 | coef v=+0.14, lam_=+0.00, const +2.82
+  vol + lam + |mu|                           R2(14) 0.728 | coef v=+0.14, lam_=+0.00, mu2=-0.48, const +3.41
+  vol + lam + mu_x + mu_y                    R2(14) 0.726 | coef v=+0.15, lam_=-0.00, mux=-0.15, muy=-0.31, const +3.22
+  vol + cusp volume                          R2(14) 0.715 | coef v=+0.15, cuspvol=-0.01, const +2.84
+  log vol                                    R2(14) 0.451 | coef lv=+2.31, const -1.28
+  log vol + log lam                          R2(14) 0.455 | coef lv=+2.30, ll=+0.03, const -1.34
+  log vol + log lam + log|mu|                R2(14) 0.472 | coef lv=+2.31, ll=+0.06, lmu2=-0.40, const -1.30
+  log vol + log lam + log mu_x + log mu_y    R2(14) 0.474 | coef lv=+2.46, ll=-0.12, lmx=+0.00, lmy=-0.17, const -1.34
