@@ -14,7 +14,8 @@ independent random 15-crossing set (R15). Labels are exact (census). See researc
   gate   reducibility score as a gate for certified search: certificates per search expansion, network vs classical vs random ordering
   r3tta  test-time averaging over mirror/reverse/rotate and over random Reidemeister-3 walks of the test diagram
   seeds  headline numbers, plain / augmented / orbit-averaged, for the given seeds
-  scale  train on the full levels <= 13 pool (+ optional level-14 sample): AUC at knot-unseen level 14 and R15, plain and orbit-averaged
+  scale2 learning curves on a FIXED test set (20% of all knots held out of every training configuration); supersedes lc and scale
+  scale  (confounded: knot-unseen test sets change with the training pool; kept for the record) train on the full levels <= 13 pool (+ optional level-14 sample): AUC at knot-unseen level 14 and R15, plain and orbit-averaged
 """
 import sys, os, json, gzip, time, random, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -372,7 +373,41 @@ def exp_scale(data, out, args):
             log("scale", key, {c: {t: round(v["auc"], 3) for t, v in r.items() if v.get("auc")} for c, r in res[key].items()}); json.dump(res, open(out, "w"), indent=1)
 
 
-EXPS = dict(scale=exp_scale, lc=exp_lc, depth=exp_depth, probe=exp_probe, hiding=exp_hiding, gate=exp_gate, r3tta=exp_r3tta, seeds=exp_seeds)
+def exp_scale2(data, out, args):
+    """Learning curves with a FIXED test set. 20% of all knots (levels 10-14, one random draw) are held out of every training configuration;
+    tests are the diagrams of held-out knots at level 13, level 14 and (R15) the random 15-crossing diagrams whose knot is held out or beyond the census.
+    Training pools: levels <= 12, <= 13, <= 14 (level 14 subsampled) restricted to non-held-out knots. Identical test sets for every configuration."""
+    seeds = [int(x) for x in args.get("seeds", "0").split(",")]; hidden = int(args.get("hidden", "64")); layers = int(args.get("layers", "5"))
+    plan = [p.split(":") for p in args.get("plan", "12:full").split(",")]; extra14 = int(args.get("extra14", "150000")); ntest = int(args.get("ntest", "40000"))
+    if QUICK: extra14, ntest = 500, 1500
+    A, d13 = data.A, load(f"{data.d}/surv_13.txt.gz"); p14 = f"{data.d}/surv_14.txt.gz"; ids14 = np.array([line.split()[3] for line in opn(p14)])
+    allk = np.unique(np.concatenate([A[3], d13[3], ids14])); H = set(allk[np.random.default_rng(123).permutation(len(allk))[:len(allk) // 5]].tolist())
+    inH = lambda arr: np.array([k in H for k in arr]); iA, i13, i14 = inH(A[3]), inH(d13[3]), inH(ids14)
+    rng = np.random.default_rng(5)
+    t13 = rng.choice(np.where(i13)[0], size=min(ntest, int(i13.sum())), replace=False); T13 = subset(d13, t13)
+    t14 = rng.choice(np.where(i14)[0], size=min(ntest, int(i14.sum())), replace=False); T14 = load(p14, keep=set(t14.tolist()))
+    tr14 = rng.choice(np.where(~i14)[0], size=min(extra14, int((~i14).sum())), replace=False); D14 = load(p14, keep=set(tr14.tolist()))
+    R = data.tests["R15"]; allset = set(allk.tolist()); keepR = np.array([i for i in range(len(R[0])) if R[3][i] in H or R[3][i] not in allset]); TR = subset(R, keepR)
+    tests = {"L13": T13, "L14": T14, "R15": TR}
+    info = {k: dict(n=int(len(v[0])), reducible_share=float(v[1].mean())) for k, v in tests.items()}; log("fixed tests", info)
+    P12 = subset(A, np.where(~iA)[0]); P13 = (P12[0] + [d13[0][i] for i in np.where(~i13)[0]], np.concatenate([P12[1], d13[1][~i13]]), np.concatenate([P12[2], d13[2][~i13]]), np.concatenate([P12[3], d13[3][~i13]]))
+    P14 = (P13[0] + D14[0], np.concatenate([P13[1], D14[1]]), np.concatenate([P13[2], D14[2]]), np.concatenate([P13[3], D14[3]]))
+    pools = {"12": P12, "13": P13, "14": P14}; res = dict(fixed_tests=info)
+    for seed in seeds:
+        for lv, sz in plan:
+            P = pools[lv]; size = len(P[0]) if sz == "full" else int(sz)
+            if QUICK: size = min(size, 3000)
+            sub = np.random.default_rng(seed).choice(len(P[0]), size=min(size, len(P[0])), replace=False)
+            net = train([P[0][i] for i in sub], P[1][sub], P[2][sub], seed, layers=layers, hidden=hidden)
+            key = f"levels<={lv} size={len(sub)} hidden={hidden} seed={seed}"; res[key] = {}
+            for cond, orbit in (("plain", False), ("orbit", True)):
+                res[key][cond] = {}
+                for name, (pds, y, ns, _) in tests.items():
+                    p = orbit_predict(net, pds, ns) if orbit else predict(net, pds, ns); res[key][cond][name] = metrics(y, p)
+            log("scale2", key, {c: {t: round(v["auc"], 3) for t, v in r.items() if v.get("auc")} for c, r in res[key].items()}); json.dump(res, open(out, "w"), indent=1)
+
+
+EXPS = dict(scale2=exp_scale2, scale=exp_scale, lc=exp_lc, depth=exp_depth, probe=exp_probe, hiding=exp_hiding, gate=exp_gate, r3tta=exp_r3tta, seeds=exp_seeds)
 
 if __name__ == "__main__":
     exp, d, out = sys.argv[1:4]

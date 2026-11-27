@@ -24,8 +24,7 @@ this depend on the amount of data, the architecture, the label's exact symmetrie
    0.933 / 0.895 / 0.875 for gradient boosting on state-circle, adequacy, Turaev-genus, Jones-span and face features; 0.973 / 0.951 / 0.934 with symmetry augmentation and orbit averaging (2 seeds, sd <= 0.001).
    Caveat: one architecture family, a hand-built baseline of my own design, 2 seeds.
 3. **Where it wins.** The advantage grows with Turaev genus (level 14, genus >= 3: 0.926 vs 0.781) and survives restricting to non-alternating diagrams (0.951 vs 0.886).
-4. **Data scaling.** The feature model saturates by 1,000 diagrams; the network crosses it at about 5,000 and keeps improving; adding half of the level-13 knots lifts level-14 AUC from 0.931 to 0.960
-   (one seed per size). Run 2 (in progress) extends this to the full levels <= 13 pool and a level-14 sample.
+4. **Data scaling: NOT YET ESTABLISHED.** The first version (network crosses the feature model at about 5,000 diagrams; +3 AUC from one more half-level) compared different test populations and is retracted; a fixed-test rerun (20% of all knots held out of every configuration) is in progress.
 5. **Receptive field.** One message-passing hop reaches 0.91 (level 13); 3-5 hops suffice (8 layers 0.965); wider is monotonically better (1.4M parameters 0.966).
 6. **Label symmetries.** The label is exactly invariant under mirroring, orientation reversal, rotation and Reidemeister-3 moves; the plain network violates this (flip rates 5-9%); augmentation lowers the
    violations by about 40% and adds +1.5 to +2.1 AUC out of distribution; orbit averaging makes it exactly invariant under the first three.
