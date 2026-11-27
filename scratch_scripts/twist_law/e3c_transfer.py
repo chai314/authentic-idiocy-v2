@@ -29,7 +29,8 @@ for fi, (base, n, l, eps) in enumerate(fams):
         Lk = snappy.Link(braid_closure=base + full_twist(l, eps) * m); M = Lk.exterior()
         M.simplify()
         if not positive(M) or float(M.volume()) < 2.0: continue
-        tr = M.cusp_translations()[0]; mu, lam = complex(tr[0]), complex(tr[1])
+        try: tr = M.cusp_translations()[0]; mu, lam = complex(tr[0]), complex(tr[1])
+        except Exception: continue
         try: geo, st = geo_from_manifold(M, 1.5)
         except Exception: continue
         if geo is None: continue
