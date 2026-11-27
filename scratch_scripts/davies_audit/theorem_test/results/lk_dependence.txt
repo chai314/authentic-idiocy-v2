@@ -1,0 +1,17 @@
+
+=== knots with exactly one geodesic shorter than 0.5: n=5404 ===
+Regress r on -kappa within each |lk| (theorem for odd lk predicts slope 1, intercept 0):
+ |lk| parity    n  slope(-kappa)  ci_lo  ci_hi  intercept  corr
+    2   even 2279          0.398  0.378  0.418      0.232 0.652
+    3    odd 2947          0.963  0.943  0.984      0.153 0.843
+    4   even   83          0.148 -0.094  0.336      0.338 0.161
+
+=== knots with exactly one geodesic shorter than 1.0: n=7847 ===
+Regress r on -kappa within each |lk| (theorem for odd lk predicts slope 1, intercept 0):
+ |lk| parity    n  slope(-kappa)  ci_lo  ci_hi  intercept   corr
+    0   even  272          0.265  0.184  0.340      0.007  0.372
+    1    odd  179          0.295  0.213  0.388      0.102  0.463
+    2   even 3869          0.438  0.421  0.456      0.269  0.630
+    3    odd 3097          0.884  0.862  0.906      0.199  0.798
+    4   even  297         -0.106 -0.192 -0.015      0.650 -0.148
+    5    odd   58          0.137 -0.039  0.347      0.218  0.168
