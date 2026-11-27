@@ -1,5 +1,6 @@
 EVEN l: families 0 (B=0 in 0); D(k) not exactly affine in 0 families; signature rule violated in 0 of 0 (family,k) cases
-ODD l=3: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 261; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-3: 232}
-ODD l=5: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 198; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-5: 176}
-ODD l=7: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 27; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-7: 24}
+ODD l=3: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 414; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-3: 368}
+ODD l=5: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 270; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-5: 240}
+ODD l=7: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 99; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-7: 88}
+ODD l=9: even-k rule (sigma_k = sigma_0 + (l^2-1)/2 k) violated in 0 of 9; odd-k value of sigma_k - sigma(L) - (l^2-1)/2 k: {-9: 8}
 []

@@ -1,4 +1,4 @@
-# Twisting, parity of linking number, and the determinant: results of the oracle round 1 (2026-11-27)
+# Twisting, parity of linking number, and the determinant: oracle rounds 1-3 (2026-11-27)
 
 Context: the owner asked (2026-11-27) for a new theorem or invariant. An Opus oracle brainstormed; its top candidate (A) was the "parity dichotomy": short geodesics with odd
 linking number feed the signature (Davies-Juhasz-Lackenby-Tomasev, arXiv 2111.15323, Thm 1.3), short geodesics with even linking number (zero included) feed the
@@ -48,6 +48,37 @@ values {0, -2 eps} for every m = 1..12 (one-sided, bounded by 2); with Murasugi'
 eps (l^2 m / 2 - 2 b_m) with b_m in {0, 1} fixed by det_m mod 4: 1776 of 1776 exact recoveries. (iii) plateau - sigma(L) is a single value for l = 2 (29 of 29: -1 for eps = -1, -3 for
 eps = +1) but takes several values for l = 4 and l = 6, so a function of (l, eps) alone does not exist. For odd l the deviation from (l^2 - 1) m / 2 takes values {-2, 0, 2}.
 Status of (ii): the boundedness is plausibly a classical consequence of a 4-manifold (branched cover) argument; not searched for yet.
+
+## Round 2 and 3 additions (oracle conjectures, independently tested)
+
+Convention: raw spherogram signature, positive trefoil = +2; "standard" = negated. k = signed number of full twists on l strands (k > 0 positive); L = K u C, lk(K, C) = l.
+Unit-normalised D(k) := (-1)^(l^2 k / 4) * Delta_{K_k}(-1) with Delta Conway-normalised, computed exactly (reduced Burau on a shifted unit-circle grid + FFT; sanity: trefoil -3, 4_1 +5, T(2,5) +5, T(3,4) -3).
+
+### E6. Exact signature law (oracle conjecture T1, my test e6_signature_theorem.py)
+* Even l: D(k) = A + B k is exactly affine for all k in [-10, 10] in 85 of 85 families (l = 2, 4, 6, 8, torus controls included; B = 0 in 4) and
+  sigma(K_k) = sigma(K_0) + (l^2/2) k - 2 sgn(k) [sign D(k) != sign D(0)]  with 0 violations in 1,667 (family, k) cases (a single step, at the root -A/B of D).
+* Odd l: even k: sigma(K_k) = sigma(K_0) + ((l^2 - 1)/2) k, 0 violations in 414 + 270 + 99 + 9 cases (l = 3, 5, 7, 9); odd k: sigma(K_k) = sigma(L) + ((l^2 - 1)/2) k - l EXACTLY
+  (368/368, 240/240, 88/88, 8/8 for l = 3, 5, 7, 9).
+### E7/E8. Levine-Tristram version and closed forms (oracle T4)
+For omega = exp(2 pi i q): (A) omega^l != 1: sigma_omega(K_k) - nu k periodic (period ord(omega^l)): 261/261 and, held out, 979/979; (B) omega^l = 1: single step of size 2: 109/109 and 15/15;
+(C) lk = 1 mod d, gcd(l, d) = 1: sigma_omega(K_k) = sigma_omega(L) + nu k + c.  Oracle closed forms (fitted on its torus controls with d <= 7, l <= 6; never fitted on my data):
+  nu(l, q) = 2 l^2 q (1 - q) - 2 f (1 - f), f = {l q};   c(l, q) = -l + (l - 1 - 2 floor(l q)) (1 - 2q).
+Independent checks: all 30 nu cells and 16 c cells of my random-family tables match exactly; HELD-OUT test (e8_heldout_closed_forms.py, formulas used as written, l = 2..9, denominators 7..13, 79 cells):
+(iii) 896/896 exact, periodic 979/979, base-value 870/870, step 15/15, no violation.
+### E9. The "unexplained even-linking constant" is explained (e9_plateau_prediction.py, no fitting)
+Davies et al.'s residual r = sigma_std - slope/2 for even l tends to  r_inf^(+/-) = sigma_std(K_0) + 2 (+/-1) chi_(+/-) - s_inf / 2,  with chi_+ = [B != 0 and -A/B > 0], chi_- = [B != 0 and -A/B < 0] and
+s_inf = Re(lambda_K / mu_K) of the K cusp of S^3 - (K u C).  Test on 66 hyperbolic families (132 family-direction cases, l = 2, 4, 6): |observed - predicted| at m = 24: median 0.0005, max 0.0056
+(m = 16: max 0.0150, so the error falls like 1/m^2); 62 cases involve a step, 8 have B = 0.  (A first version of the script had a sign error for the negative direction, found from errors of exactly 4 and fixed; the recomputation used the saved records.)
+### E3d/E3e. Corrections to the population story
+* The oracle's explanation of the negative odd coefficient (baseline leakage from the longitude features) is FALSIFIED by its own pre-stated criterion: with a longitude-free baseline, beta_odd = -0.75, -0.99, -1.15 (tau = 0.9, 1.2, 1.5),
+  beta(lk = 0) = +1.60, +1.21, +0.87, beta(even != 0) = +1.67, +1.28, +0.95; CV R^2 0.524 -> 0.653, OOD (level 14) 0.380 -> 0.510.
+* Torsion targets by Fox calculus (validated: T_2 equals the census determinant for 6,563 of 6,563 knots). Coefficient of the class g = gcd(p, lk) = p, tau = 1.5 / 1.2: p = 2: +0.91/+1.25; p = 3: +2.08/+2.77; p = 4: +2.81/+3.71;
+  the coprime class is about -1 for every p, and p = 4, g = 2 is -1.7 where the theory predicts growth. So the population model is mis-specified beyond the leading class.
+  Contrast ratio (p=3 vs p=2) 1.55 to 1.83 (theory 2), no confidence interval yet.
+### Novelty status (honest)
+Ingredients are classical: Torres, Turaev, Litherland (torus-knot signatures), Casson-Gordon / Wall non-additivity, Allen-Livingston arXiv 2005.10717 (single-twist signature formulas with +-1 error), Cimasoni-Markiewicz-Politarczyk arXiv 2304.02347,
+Neumann-Zagier. Not found stated: the single-step rule for arbitrary base knots with l > 0, the universal constants nu(l, q) and c(l, q) in closed form, and the explicit plateau formula.
+Proofs: only sketches (slam-dunk 4-manifold, localisation, calibration on T(l, 1) via Litherland's lattice-point formula). Status: VERIFIED BY COMPUTER, NOT PROVED.
 
 ## What is not established
 No proof; no literature search beyond the three searches named above; the parity law for det is established on a census sample and on random braid families, not for all knots; the
