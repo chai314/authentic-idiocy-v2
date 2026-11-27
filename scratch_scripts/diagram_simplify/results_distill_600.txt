@@ -1,0 +1,7 @@
+hgb: val Spearman 0.819  val MAE 1.14
+ridge: val Spearman 0.729  val MAE 1.69
+largest ridge coefficients (features are raw counts): [('face(k=1,oo=0,uu=0)', -1.912), ('face(k=2,oo=1,uu=1)', -1.35), ('face(k=3,oo=0,uu=0)', 0.798), ('face(k=2,oo=0,uu=0)', 0.737), ('face(k=4,oo=0,uu=0)', 0.576), ('face(k=4,oo=1,uu=1)', 0.513), ('faces>=5', 0.426), ('face(k=4,oo=2,uu=2)', 0.386), ('n', 0.382), ('excess', 0.382)]
+600 test starts, budget 400
+method   @10    @25    @50    @100   @200   @400    ms/expansion
+hgb        8.3%  24.7%  45.2%  60.8%  82.5%  92.8%  1.68
+ridge      1.2%  13.3%  25.8%  50.8%  69.8%  85.8%  0.35
