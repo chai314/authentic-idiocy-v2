@@ -1,0 +1,10 @@
+== determinant (target log det), 12955 knots
+  volume only                  R2 0.655
+  volume + crossing number     R2 0.671
+  cusp only (lam, |mu|, mu_im) R2 0.823
+  all geometry, chirality-free R2 0.880
+  all geometry + n             R2 0.885
+== alternating (n=12955, share 0.52): AUC volume only 0.738 | volume+n 0.804 | cusp only 0.888 | all geometry chirality-free 0.943 | + n 0.962
+== adequate (n=12955, share 0.57): AUC volume only 0.706 | volume+n 0.766 | cusp only 0.842 | all geometry chirality-free 0.908 | + n 0.935
+== positive (n=2970, share 0.08): AUC signed geometry 0.968 | chirality-free geometry 0.951 | chirality-free + n 0.956
+== strongly_quasipositive (n=2970, share 0.09): AUC signed geometry 0.957 | chirality-free geometry 0.947 | chirality-free + n 0.951

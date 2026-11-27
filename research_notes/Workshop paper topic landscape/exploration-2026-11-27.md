@@ -84,6 +84,25 @@ Two consequences worth stating plainly:
 * Prior-art: three searches found no census-labelled reducibility benchmark; an unread NeurIPS 2026 entry (BruKnot) and arXiv 2603.07955
   must be read before claiming novelty.
 
+## Atlas probe: which invariants does hyperbolic geometry know? (12,955 KnotInfo hyperbolic knots, <= 13 crossings)
+
+Prompted by the owner's question whether the classifier answers a good question (the Nature paper's real question was "what does
+geometry say about topology", with 17 hyperbolic features). Geometry-only features (volume, cusp lambda/mu/slope, Chern-Simons, two
+shortest geodesics, symmetry order; no crossing number), gradient boosting, knot-level 5-fold CV, 2-3 repeats
+(`ki_invariant_atlas.py`, `results/ki_invariant_atlas.txt`, `results/ki_atlas_verification.txt`).
+
+* **Chirality traps.** Signed invariants (signature, Rasmussen s, tau, positivity flags) look predictable (R^2 0.94-0.96, AUC 0.95-0.97) mainly
+  because the geometry knows the chirality (sign of the slope); chirality-free geometry lowers the positivity AUCs only from 0.968 to 0.951
+  and 0.957 to 0.947, so some of that skill is real, but none of it is new (Davies et al.). Table construction also matters: at 13 crossings
+  KnotInfo has 4,878 alternating and 5,110 non-alternating knots, and many invariants exist only up to 12 crossings.
+* **Unsigned invariants, geometry only (chirality-free where relevant):** log determinant R^2 0.88 (volume alone 0.655; cusp shape alone 0.823);
+  alternating AUC 0.943 (volume alone 0.738; cusp alone 0.888; adding the crossing number 0.962); adequate 0.908; crosscap number R^2 0.88;
+  smooth four-genus 0.85 (tied to the signature); unknotting number 0.65; Turaev genus 0.54; Seifert genus 0.48; bridge index 0.47;
+  crossing number itself 0.54; Arf invariant 0.07 (no signal).
+* **Reading.** The "which topological quantities does a hyperbolic structure determine" question has real yield beyond the signature, and
+  cusp shape beats volume for the determinant. Open: whether these are known relations in disguise (volume-determinant conjectures), the
+  information-versus-reliance test of every claim, and large-knot checks where the tables run out (the knot generator is unlimited).
+
 ## Provenance
 The repository `srinjoysom11/-K-NOT_THEORY` (another person's, unpublished) supplied the census kernels (`shadows`, `gen`,
 `snapcanon`, built here from its sources against Regina 7.4.1; `snapcanon` is GPL-2.0-or-later), the census id file
