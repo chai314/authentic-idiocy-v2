@@ -1,0 +1,19 @@
+12955 hyperbolic knots with slope, signature and s; by crossing number {4: 1, 5: 1, 6: 3, 7: 6, 8: 20, 9: 48, 10: 164, 11: 551, 12: 2176, 13: 9985}
+sign calibration: corr(slope, sigma) = +0.9709  (slope multiplied by +1)
+defect delta = s + sigma: {-2: 262, 0: 12351, 2: 341, 4: 1}
+share delta != 0: all 0.047 | alternating 0.000 | quasi-alternating non-alt 0.000 | other non-alt 0.098
+
+(2) how well does slope/2 track sigma and -s?
+  all              n=12955  MAE vs sigma 0.700  MAE vs -s 0.755   corr(slope,sigma) 0.971  corr(slope,-s) 0.962
+  alternating      n= 6723  MAE vs sigma 0.822  MAE vs -s 0.822   corr(slope,sigma) 0.967  corr(slope,-s) 0.967
+  non-alternating  n= 6232  MAE vs sigma 0.568  MAE vs -s 0.682   corr(slope,sigma) 0.978  corr(slope,-s) 0.960
+  delta != 0       n=  604  MAE vs sigma 0.566  MAE vs -s 1.739   corr(slope,sigma) 0.985  corr(slope,-s) 0.887
+
+(3) among delta != 0 knots: does slope/2 sit nearer sigma or nearer -s?
+  closer to -s in 0.137 of 604 knots (0.5 = no preference)
+  corr(delta, slope/2 - sigma) = -0.370 on delta != 0 knots; on all knots -0.063
+
+(4) can geometry predict the defect beyond crossing number, sigma and alternation flags?
+  non-alternating, target delta != 0: n + sigma                                  AUC 0.597 +- 0.004  (n=6232, positives 604)
+  non-alternating, target delta != 0: n + sigma + geometry                       AUC 0.902 +- 0.002  (n=6232, positives 604)
+  non-alternating, target delta != 0: n + sigma + geometry + (slope/2 - sigma)   AUC 0.909 +- 0.002  (n=6232, positives 604)

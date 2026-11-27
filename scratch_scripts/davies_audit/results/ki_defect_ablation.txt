@@ -1,0 +1,67 @@
+non-alternating knots 6232, positives 604 (0.097); coverage of classical columns: {'determinant': 1.0, 'three_genus': 1.0, 'braid_index': 0.18, 'bridge_index': 0.95, 'arf_invariant': 1.0, 'turaev_genus': 0.18}
+
+== all non-alternating knots: n=6232, positives=604
+  n + sigma                                               AUC 0.597 +- 0.004
+  n + sigma + determinant                                 AUC 0.901 +- 0.004
+    (skipping columns with < 50% coverage here: ['braid_index'])
+  n + sigma + det + 3-genus + braid idx + bridge idx      AUC 0.913 +- 0.002
+  n + sigma + volume                                      AUC 0.805 +- 0.003
+  n + sigma + cusp (lambda, mu, slope)                    AUC 0.886 +- 0.000
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + short geodesics                             AUC 0.597 +- 0.004
+  n + sigma + Chern-Simons                                AUC 0.597 +- 0.006
+  n + sigma + symmetry order                              AUC 0.617 +- 0.002
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + all geometry                                AUC 0.895 +- 0.002
+    (skipping columns with < 50% coverage here: ['braid_index', 'g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + classical + all geometry                    AUC 0.956 +- 0.002
+
+== only <= 12 crossings: n=1124, positives=127
+  n + sigma                                               AUC 0.616 +- 0.011
+  n + sigma + determinant                                 AUC 0.899 +- 0.005
+  n + sigma + det + 3-genus + braid idx + bridge idx      AUC 0.925 +- 0.003
+  n + sigma + volume                                      AUC 0.826 +- 0.008
+  n + sigma + cusp (lambda, mu, slope)                    AUC 0.863 +- 0.002
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + short geodesics                             AUC 0.616 +- 0.011
+  n + sigma + Chern-Simons                                AUC 0.559 +- 0.017
+  n + sigma + symmetry order                              AUC 0.617 +- 0.015
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + all geometry                                AUC 0.879 +- 0.003
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + classical + all geometry                    AUC 0.938 +- 0.001
+
+== only 13 crossings: n=5108, positives=477
+  n + sigma                                               AUC 0.590 +- 0.003
+  n + sigma + determinant                                 AUC 0.899 +- 0.001
+    (skipping columns with < 50% coverage here: ['braid_index'])
+  n + sigma + det + 3-genus + braid idx + bridge idx      AUC 0.907 +- 0.002
+  n + sigma + volume                                      AUC 0.800 +- 0.004
+  n + sigma + cusp (lambda, mu, slope)                    AUC 0.884 +- 0.001
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + short geodesics                             AUC 0.590 +- 0.003
+  n + sigma + Chern-Simons                                AUC 0.607 +- 0.004
+  n + sigma + symmetry order                              AUC 0.615 +- 0.006
+    (skipping columns with < 50% coverage here: ['g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + all geometry                                AUC 0.895 +- 0.003
+    (skipping columns with < 50% coverage here: ['braid_index', 'g1_re', 'g1_im', 'g2_re', 'g2_im'])
+  n + sigma + classical + all geometry                    AUC 0.953 +- 0.002
+
+== single-feature AUC (non-alternating, sign-free: max(AUC, 1-AUC)), within crossing number 13
+  signature  0.578  (n=5108)
+  determinant 0.870  (n=5108)
+  three_genus 0.520  (n=5108)
+  braid_index skipped (n=0)
+  volume     0.779  (n=5108)
+  vol_per_n  0.779  (n=5108)
+  cs         0.503  (n=5108)
+  sym_order  0.576  (n=5108)
+  lam        0.587  (n=5108)
+  mu_re      0.615  (n=5108)
+  mu_im      0.615  (n=5108)
+  slope_c    0.579  (n=5108)
+  gap        0.552  (n=5108)
+  g1_re      0.527  (n=1579)
+  g1_im      0.535  (n=1579)
+  g2_re      0.605  (n=1116)
+  cusp_vol   0.770  (n=5108)
