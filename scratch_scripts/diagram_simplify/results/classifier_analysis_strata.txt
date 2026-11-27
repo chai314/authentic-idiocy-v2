@@ -1,0 +1,16 @@
+{'level 13': (71474, 0.128), 'level 14': (60000, 0.444)}
+trained
+
+=== level 13: n = 71474, reducible share 0.128; alternating-diagram share 0.068
+  all                              n= 71474 red=0.13 | classical+faces HGB        0.934 | network plain              0.965 | network augmented + orbit  0.975 | rank average: augmented ne 0.967
+  non-alternating diagrams only    n= 66597 red=0.14 | classical+faces HGB        0.929 | network plain              0.962 | network augmented + orbit  0.972 | rank average: augmented ne 0.964
+  Turaev genus 1                   n= 16226 red=0.09 | classical+faces HGB        0.983 | network plain              0.985 | network augmented + orbit  0.990 | rank average: augmented ne 0.991
+  Turaev genus 2                   n= 33881 red=0.14 | classical+faces HGB        0.932 | network plain              0.963 | network augmented + orbit  0.973 | rank average: augmented ne 0.964
+  Turaev genus >= 3                n= 16490 red=0.19 | classical+faces HGB        0.832 | network plain              0.932 | network augmented + orbit  0.950 | rank average: augmented ne 0.929
+
+=== level 14: n = 60000, reducible share 0.444; alternating-diagram share 0.031
+  all                              n= 60000 red=0.44 | classical+faces HGB        0.893 | network plain              0.935 | network augmented + orbit  0.954 | rank average: augmented ne 0.945
+  non-alternating diagrams only    n= 58119 red=0.46 | classical+faces HGB        0.886 | network plain              0.931 | network augmented + orbit  0.951 | rank average: augmented ne 0.941
+  Turaev genus 1                   n=  9441 red=0.30 | classical+faces HGB        0.980 | network plain              0.978 | network augmented + orbit  0.985 | rank average: augmented ne 0.988
+  Turaev genus 2                   n= 26202 red=0.42 | classical+faces HGB        0.897 | network plain              0.931 | network augmented + orbit  0.951 | rank average: augmented ne 0.941
+  Turaev genus >= 3                n= 22476 red=0.57 | classical+faces HGB        0.781 | network plain              0.897 | network augmented + orbit  0.926 | rank average: augmented ne 0.903

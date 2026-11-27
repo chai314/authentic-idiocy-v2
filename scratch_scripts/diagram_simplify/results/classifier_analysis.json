@@ -1,0 +1,206 @@
+{
+ "level 13": {
+  "all": {
+   "classical+faces HGB": {
+    "auc": 0.9341754072108065,
+    "ap": 0.6397049961524474
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9650568590915133,
+    "ap": 0.8108992528140425
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9746102638157398,
+    "ap": 0.8358680863252165
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9670874058810425,
+    "ap": 0.7896844443833603
+   },
+   "n": 71474,
+   "reducible_share": 0.12799059797968493
+  },
+  "non-alternating diagrams only": {
+   "classical+faces HGB": {
+    "auc": 0.9285878772589102,
+    "ap": 0.6397050565491288
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9621002356242849,
+    "ap": 0.8109007917054529
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9724550473516317,
+    "ap": 0.8358681205054304
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9642933673160865,
+    "ap": 0.7896844443833602
+   },
+   "n": 66597,
+   "reducible_share": 0.13736354490442512
+  },
+  "Turaev genus 1": {
+   "classical+faces HGB": {
+    "auc": 0.9826755757273081,
+    "ap": 0.9210596671794908
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9849386388741006,
+    "ap": 0.8791937361009217
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.99034163571942,
+    "ap": 0.8841980548377876
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9907233458212019,
+    "ap": 0.9063876898932667
+   },
+   "n": 16226,
+   "reducible_share": 0.09299889066929619
+  },
+  "Turaev genus 2": {
+   "classical+faces HGB": {
+    "auc": 0.9323637358627639,
+    "ap": 0.6344625207675205
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9634187644809319,
+    "ap": 0.8227704360534241
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.973101216930052,
+    "ap": 0.8448506931306928
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9637492200604385,
+    "ap": 0.797369864707346
+   },
+   "n": 33881,
+   "reducible_share": 0.13514949381659336
+  },
+  "Turaev genus >= 3": {
+   "classical+faces HGB": {
+    "auc": 0.8322267725655663,
+    "ap": 0.4931843206728884
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9317832235897585,
+    "ap": 0.7623327080834027
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9497255680629163,
+    "ap": 0.7989707085956352
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9291523829685758,
+    "ap": 0.6976236594193218
+   },
+   "n": 16490,
+   "reducible_share": 0.18556701030927836
+  }
+ },
+ "level 14": {
+  "all": {
+   "classical+faces HGB": {
+    "auc": 0.8927744358281697,
+    "ap": 0.8442746974451193
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9348601153931715,
+    "ap": 0.902533351993995
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9538063708539436,
+    "ap": 0.92221079977191
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.944519597691809,
+    "ap": 0.9116951089527002
+   },
+   "n": 60000,
+   "reducible_share": 0.4441
+  },
+  "non-alternating diagrams only": {
+   "classical+faces HGB": {
+    "auc": 0.8863661391481743,
+    "ap": 0.8442747212242856
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9310038545052094,
+    "ap": 0.90254353536266
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9510457422966243,
+    "ap": 0.9222108473926067
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9412037829699297,
+    "ap": 0.9116951089527001
+   },
+   "n": 58119,
+   "reducible_share": 0.45847313271047335
+  },
+  "Turaev genus 1": {
+   "classical+faces HGB": {
+    "auc": 0.9803909720557213,
+    "ap": 0.9645602871926702
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9781351443819148,
+    "ap": 0.9327201096803963
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9845832873117943,
+    "ap": 0.9393363681184088
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9881242339097476,
+    "ap": 0.9579636599124214
+   },
+   "n": 9441,
+   "reducible_share": 0.2956254634043004
+  },
+  "Turaev genus 2": {
+   "classical+faces HGB": {
+    "auc": 0.8970646229308392,
+    "ap": 0.8358848705459929
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.9305814078353191,
+    "ap": 0.8897930939829096
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9507880498789315,
+    "ap": 0.9094848985063443
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9408933766870017,
+    "ap": 0.8973591245288641
+   },
+   "n": 26202,
+   "reducible_share": 0.41748721471643385
+  },
+  "Turaev genus >= 3": {
+   "classical+faces HGB": {
+    "auc": 0.7812812770900742,
+    "ap": 0.8049042743939171
+   },
+   "network plain (mean of seeds)": {
+    "auc": 0.8966572387269658,
+    "ap": 0.9068553425660595
+   },
+   "network augmented + orbit avg (mean of seeds)": {
+    "auc": 0.9261426544676835,
+    "ap": 0.9304948004141113
+   },
+   "rank average: augmented network + HGB": {
+    "auc": 0.9027466095699149,
+    "ap": 0.9086765841644201
+   },
+   "n": 22476,
+   "reducible_share": 0.5746574123509521
+  }
+ }
+}
