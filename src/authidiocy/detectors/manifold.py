@@ -73,6 +73,7 @@ class ManifoldCriterion:
         latent: str = "sample",
         shared_noise: bool = False,
         batch: int = 8,
+        decode_batch: int = 2,
         resolution: int = 512,
         k_embed: int = 512,
         resize: str = "torch",
@@ -86,7 +87,9 @@ class ManifoldCriterion:
         self.unet_mode, self.unet_seed, self.latent, self.shared_noise = (
             unet_mode, unet_seed, latent, shared_noise
         )
-        self.batch, self.resolution, self.k_embed = batch, resolution, k_embed
+        self.batch, self.decode_batch, self.resolution, self.k_embed = (
+            batch, decode_batch, resolution, k_embed
+        )
         # "torch": F.interpolate in fp32 (default); "torchvision": Resize on the model-dtype
         # tensor, exactly as the reference does it (parity diagnosis, see notes/)
         self.resize = resize
@@ -107,6 +110,8 @@ class ManifoldCriterion:
             self.unet = self._random_unet(self.unet, self.unet_seed)
         self._blip = None
         self._noise_cache: dict = {}
+        self._text_cache: dict[str, torch.Tensor] = {}
+        self._static_e_cache: dict = {}
 
     # ------------------------------------------------------------------ loading
     def _load(self) -> dict:
@@ -228,8 +233,9 @@ class ManifoldCriterion:
     @torch.no_grad()
     def _decode_uint8(self, lat: torch.Tensor) -> list[np.ndarray]:
         out = []
-        for i in range(0, lat.shape[0], 2):  # small decode batches fit a T4
-            x = self.vae.decode(lat[i : i + 2].to(self.dtype), return_dict=False)[0]
+        db = max(1, int(self.decode_batch))
+        for i in range(0, lat.shape[0], db):
+            x = self.vae.decode(lat[i : i + db].to(self.dtype), return_dict=False)[0]
             x = official_resize(x, self.resolution)
             x = ((x / 2 + 0.5).clamp(0, 1) * 255).round().to(torch.uint8)
             out += list(x.permute(0, 2, 3, 1).cpu().numpy())
@@ -237,8 +243,44 @@ class ManifoldCriterion:
 
     @torch.no_grad()
     def _clip(self, images) -> torch.Tensor:
-        inp = self.clip_proc(images=images, return_tensors="pt").to(self.device)
-        return self.clip(**inp).image_embeds.float()
+        out = []
+        cb = max(16, int(self.decode_batch) * 4)
+        for i in range(0, len(images), cb):
+            inp = self.clip_proc(images=images[i : i + cb], return_tensors="pt").to(self.device)
+            out.append(self.clip(**inp).image_embeds.float())
+        return torch.cat(out, 0)
+
+    def _cached_text(self, cap: str) -> torch.Tensor:
+        if cap not in self._text_cache:
+            self._text_cache[cap] = self.encode_text([cap])
+        return self._text_cache[cap]
+
+    @torch.no_grad()
+    def _cached_noise_clip(self, u: torch.Tensor, nseed: int) -> torch.Tensor:
+        ck = (nseed, self.sampler, self.s)
+        if self.shared_noise and ck in self._noise_cache:
+            return self._noise_cache[ck]
+        v = self._clip(self._decode_uint8(u))
+        if self.shared_noise:
+            self._noise_cache[ck] = v
+        return v
+
+    @torch.no_grad()
+    def _static_e(self, sf: float, shape: tuple[int, ...], u: torch.Tensor, nseed: int) -> torch.Tensor | None:
+        """Exact cached CLIP(VAE.decode(eps / sf)) when eps is independent of the input image."""
+        if self.unet_mode == "zero":
+            ck = ("zero", shape, self.s)
+            if ck not in self._static_e_cache:
+                z0 = torch.zeros((1, *shape), device=self.device, dtype=torch.float32)
+                e1 = self._clip(self._decode_uint8(z0))  # (1, D)
+                self._static_e_cache[ck] = e1.expand(self.s, -1).contiguous()
+            return self._static_e_cache[ck]
+        if self.unet_mode == "echo" and self.shared_noise:
+            ck = ("echo", nseed, self.sampler, self.s, sf)
+            if ck not in self._static_e_cache:
+                self._static_e_cache[ck] = self._clip(self._decode_uint8(u / sf))
+            return self._static_e_cache[ck]
+        return None
 
     def _eps(self, zt, tt, cond, u):
         if self.unet_mode == "zero":
@@ -286,18 +328,109 @@ class ManifoldCriterion:
             return torch.stack([bias, dd, kappa], 1).cpu().numpy()
 
         c0 = self._clip([img.convert("RGB")])  # (1, 768)
-        e = self._clip(self._decode_uint8(eps / sf))  # (s, 768)
-        ck = (nseed, self.sampler, self.s)
-        if self.shared_noise and ck in self._noise_cache:
-            v = self._noise_cache[ck]
-        else:
-            v = self._clip(self._decode_uint8(u))
-            if self.shared_noise:
-                self._noise_cache[ck] = v
+        e = self._static_e(sf, shape, u, nseed)
+        if e is None:
+            e = self._clip(self._decode_uint8(eps / sf))  # (s, 768)
+        v = self._cached_noise_clip(u, nseed)
         bias = F.cosine_similarity(c0, e, dim=1, eps=1e-6)
         kappa = F.cosine_similarity(e, v, dim=1, eps=1e-6)
         dd = e.norm(dim=1)
         return torch.stack([bias, dd, kappa], 1).cpu().numpy()
+
+    @torch.no_grad()
+    def terms_batch(self, images: list[Image.Image], captions: list[str],
+                    seeds: list[int]) -> np.ndarray:
+        """Batched equivalent of [terms_one(...) for ...]: saturates L4/A100 GPUs."""
+        B = len(images)
+        if B == 1 or self.space == "latent":
+            return np.stack([
+                self.terms_one(img, self._cached_text(cap), sd)
+                for img, cap, sd in zip(images, captions, seeds)
+            ])
+        sf = getattr(self.vae.config, "scaling_factor", 0.18215)
+        t = int(self.time_frac * self.scheduler.config.num_train_timesteps)
+        abar = float(self.scheduler.alphas_cumprod[t])
+        sa, sn = math.sqrt(abar), math.sqrt(1.0 - abar)
+
+        # Fast path for zero / shared-noise echo: skip VAE.encode + UNet + VAE.decode entirely!
+        if self.unet_mode == "zero" or (self.unet_mode == "echo" and self.shared_noise):
+            shape = (4, self.resolution // 8, self.resolution // 8)
+            d = shape[0] * shape[1] * shape[2]
+            nseed = 12345 if self.shared_noise else int(seeds[0])
+            u = sample_directions(self.sampler, self.s, d, nseed, device=self.device).view(self.s, *shape)
+            e = self._static_e(sf, shape, u, nseed)
+            assert e is not None
+            c0 = self._clip([im.convert("RGB") for im in images])  # (B, D)
+            if self.shared_noise:
+                v = self._cached_noise_clip(u, nseed)  # (s, D)
+                kappa_1 = F.cosine_similarity(e, v, dim=1, eps=1e-6).unsqueeze(0).expand(B, -1)
+            else:
+                kaps = []
+                for sd in seeds:
+                    u_j = sample_directions(self.sampler, self.s, d, int(sd), device=self.device).view(self.s, *shape)
+                    v_j = self._clip(self._decode_uint8(u_j))
+                    kaps.append(F.cosine_similarity(e, v_j, dim=1, eps=1e-6))
+                kappa_1 = torch.stack(kaps, 0)
+            # bias: (B, s) = cos(c0[j], e[i])
+            c0_n = F.normalize(c0, dim=1, eps=1e-6)
+            e_n = F.normalize(e, dim=1, eps=1e-6)
+            bias = c0_n @ e_n.T  # (B, s)
+            dd = e.norm(dim=1).unsqueeze(0).expand(B, -1)  # (B, s)
+            return torch.stack([bias, dd, kappa_1], 2).cpu().numpy()
+
+        # General batched path (real / random_init / non-shared echo)
+        xs = torch.cat([self._to_input(im) for im in images], dim=0)  # (B, 3, H, W)
+        dist = self.vae.encode(xs).latent_dist
+        if self.latent == "sample":
+            z0_list = []
+            for j, sd in enumerate(seeds):
+                g = torch.Generator(device=self.device).manual_seed(int(sd))
+                mean_j = dist.mean[j : j + 1]
+                std_j = dist.std[j : j + 1]
+                noise_j = torch.randn(mean_j.shape, generator=g, device=self.device, dtype=mean_j.dtype)
+                z0_list.append(mean_j + std_j * noise_j)
+            z0 = torch.cat(z0_list, dim=0)
+        else:
+            z0 = dist.mean
+        z0 = (z0 * sf).float()  # (B, C, h, w)
+        shape, d = tuple(z0.shape[1:]), z0[0].numel()
+
+        if self.shared_noise:
+            u1 = sample_directions(self.sampler, self.s, d, 12345, device=self.device).view(1, self.s, *shape)
+            u_all = u1.expand(B, -1, -1, -1, -1).reshape(B * self.s, *shape)
+            v_shared = self._cached_noise_clip(u1[0], 12345)  # (s, D)
+        else:
+            u_list = [
+                sample_directions(self.sampler, self.s, d, int(sd), device=self.device).view(self.s, *shape)
+                for sd in seeds
+            ]
+            u_all = torch.cat(u_list, dim=0)  # (B*s, C, h, w)
+            v_shared = None
+
+        zt_all = sa * z0.repeat_interleave(self.s, dim=0) + sn * u_all  # (B*s, C, h, w)
+        cond_list = [self._cached_text(cap).expand(self.s, -1, -1) for cap in captions]
+        cond_all = torch.cat(cond_list, dim=0).to(self.dtype)  # (B*s, 77, D_t)
+
+        eps_chunks = []
+        total = B * self.s
+        for i in range(0, total, self.batch):
+            zt_b = zt_all[i : i + self.batch]
+            n = zt_b.shape[0]
+            tt = torch.full((n,), t, device=self.device, dtype=torch.long)
+            eps_chunks.append(self._eps(zt_b, tt, cond_all[i : i + self.batch], u_all[i : i + self.batch]))
+        eps_all = torch.cat(eps_chunks, dim=0)  # (B*s, C, h, w)
+
+        c0 = self._clip([im.convert("RGB") for im in images])  # (B, D)
+        e_all = self._clip(self._decode_uint8(eps_all / sf)).view(B, self.s, -1)  # (B, s, D)
+        if v_shared is not None:
+            v_all = v_shared.unsqueeze(0).expand(B, -1, -1)
+        else:
+            v_all = self._clip(self._decode_uint8(u_all)).view(B, self.s, -1)
+
+        bias = F.cosine_similarity(c0.unsqueeze(1), e_all, dim=2, eps=1e-6)  # (B, s)
+        kappa = F.cosine_similarity(e_all, v_all, dim=2, eps=1e-6)  # (B, s)
+        dd = e_all.norm(dim=2)  # (B, s)
+        return torch.stack([bias, dd, kappa], dim=2).cpu().numpy()
 
     def aggregate(self, terms: np.ndarray) -> np.ndarray:
         """terms (..., s, 3) -> C (...). Works on any prefix terms[..., :k, :]."""
@@ -307,11 +440,12 @@ class ManifoldCriterion:
 
     @torch.no_grad()
     def score(self, images: list[Image.Image], seed: int = 0,
-              captions: list[str] | None = None) -> DetectorOutput:
+              captions: list[str] | None = None,
+              seeds: list[int] | None = None) -> DetectorOutput:
         t0 = time.perf_counter()
         captions = captions if captions is not None else self.captions_for(images)
-        terms = np.stack([self.terms_one(img, self.encode_text([cap]), seed + j)
-                          for j, (img, cap) in enumerate(zip(images, captions))])
+        sd_list = list(seeds) if seeds is not None else [seed + j for j in range(len(images))]
+        terms = self.terms_batch(images, captions, sd_list)
         return DetectorOutput(score=self.aggregate(terms),
                               extras={"terms": terms,
                                       "captions": np.array(captions, dtype=object)},

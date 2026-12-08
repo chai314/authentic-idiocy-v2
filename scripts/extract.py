@@ -13,6 +13,7 @@ the same command to resume.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import time
 from pathlib import Path
@@ -22,7 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from authidiocy.data import ImageSource, read_manifest
 from authidiocy.preprocess import prepare
-from authidiocy.seeds import chunk_seed, seed_scheme_for
+from authidiocy.seeds import HASHED, chunk_seed, seed_scheme_for, stable_seed
 from authidiocy.store import ScoreStore
 
 
@@ -39,7 +40,8 @@ def build_detector(a):
 
     return ManifoldCriterion(model_id=a.model_id, space=a.space, s=a.s, sampler=a.sampler, caption=a.caption,
                              unet_mode=a.unet_mode, unet_seed=a.unet_seed, latent=a.latent,
-                             time_frac=a.time_frac, shared_noise=a.shared_noise, batch=a.batch)
+                             time_frac=a.time_frac, shared_noise=a.shared_noise, batch=a.batch,
+                             decode_batch=a.decode_batch)
 
 
 def store_key(det, a) -> str:
@@ -85,6 +87,10 @@ def main():
     p.add_argument("--time-frac", type=float, default=0.01)
     p.add_argument("--shared-noise", action="store_true")
     p.add_argument("--batch", type=int, default=8)
+    p.add_argument("--decode-batch", type=int, default=2,
+                   help="VAE decode batch size (default 2 for T4; 8-16 for L4/A100)")
+    p.add_argument("--img-batch", type=int, default=None,
+                   help="Images scored per GPU batch (default 16 for rigid/trained, 1 for manifold; 4-8 saturates L4/A100)")
     a = p.parse_args()
 
     m = read_manifest(a.manifest, a.sets.split(","), a.per_gen, a.n_real)
@@ -101,26 +107,43 @@ def main():
     todo = m[~m.id.isin(done)]
     print(f"[{key}] {len(m)} images, {len(done)} done, {len(todo)} to go", flush=True)
     src = ImageSource()
-    bs = 16 if a.detector != "manifold" else 1
+    bs = a.img_batch if a.img_batch is not None else (16 if a.detector != "manifold" else 1)
     t0, n = time.time(), 0
     ids = todo.id.tolist()
-    for i in range(0, len(ids), bs):
-        chunk = ids[i : i + bs]
-        imgs = [prepare(src.get(x), a.regime, a.corruption) for x in chunk]
-        seed = chunk_seed(scheme, a.seed, chunk, i)
-        out = det.score(imgs, seed=seed)
-        for j, x in enumerate(chunk):
-            terms = out.extras["terms"][j] if "terms" in out.extras else None
-            extra = {}
-            if "captions" in out.extras:
-                extra["caption"] = str(out.extras["captions"][j])
-            store.add(x, seed + j, out.score[j], terms, **extra)
-        n += len(chunk)
-        if n % a.flush_every < bs or i + bs >= len(ids):
-            store.flush()
-            el = time.time() - t0
-            print(f"  {len(done) + n}/{len(m)}  {el / n:.2f}s/img  "
-                  f"eta {el / n * (len(ids) - n) / 60:.0f} min", flush=True)
+    chunks = [ids[i : i + bs] for i in range(0, len(ids), bs)]
+
+    def _load_chunk(ch: list[str]):
+        return [prepare(src.get(x), a.regime, a.corruption) for x in ch]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        next_fut = pool.submit(_load_chunk, chunks[0]) if chunks else None
+        for idx, chunk in enumerate(chunks):
+            imgs = next_fut.result()
+            next_fut = pool.submit(_load_chunk, chunks[idx + 1]) if idx + 1 < len(chunks) else None
+            i = idx * bs
+            if a.detector == "manifold":
+                img_seeds = (
+                    [stable_seed(x, a.seed) for x in chunk]
+                    if scheme == HASHED
+                    else [a.seed * 1_000_003 + i + j for j in range(len(chunk))]
+                )
+                out = det.score(imgs, seed=img_seeds[0], seeds=img_seeds)
+            else:
+                seed = chunk_seed(scheme, a.seed, chunk, i)
+                img_seeds = [seed + j for j in range(len(chunk))]
+                out = det.score(imgs, seed=seed)
+            for j, x in enumerate(chunk):
+                terms = out.extras["terms"][j] if "terms" in out.extras else None
+                extra = {}
+                if "captions" in out.extras:
+                    extra["caption"] = str(out.extras["captions"][j])
+                store.add(x, img_seeds[j], out.score[j], terms, **extra)
+            n += len(chunk)
+            if n % a.flush_every < bs or idx + 1 == len(chunks):
+                store.flush()
+                el = time.time() - t0
+                print(f"  {len(done) + n}/{len(m)}  {el / n:.2f}s/img  "
+                      f"eta {el / n * (len(ids) - n) / 60:.0f} min", flush=True)
     store.flush()
     print(f"done -> {store.dir}")
 
