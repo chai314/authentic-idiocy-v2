@@ -338,8 +338,29 @@ def test_random_init_unet_seed_key_and_weights():
 
     m0 = ManifoldCriterion(unet_mode="random_init", unet_seed=0, device="cpu", components=comps)
     m1 = ManifoldCriterion(unet_mode="random_init", unet_seed=1, device="cpu", components=comps)
+    m_sd2 = ManifoldCriterion(model_id="sd2-community/stable-diffusion-2-base",
+                              unet_mode="random_init", unet_seed=2, device="cpu", components=comps)
     assert m0.key().endswith("_random_init")
     assert m1.key().endswith("_random_init_useed1")
+    assert "stable-diffusion-2-base_random_init_useed2" in m_sd2.key()
     w0 = next(m0.unet.parameters()).detach()
     w1 = next(m1.unet.parameters()).detach()
     assert not torch.allclose(w0, w1)
+
+
+def test_colab_notebook_parses_and_extract_cli_has_flags():
+    import ast
+    import subprocess
+
+    nb_path = ROOT / "notebooks" / "colab_audit_followups.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    code_cells = [c for c in nb["cells"] if c.get("cell_type") == "code"]
+    assert len(code_cells) >= 4
+    for i, cell in enumerate(code_cells):
+        src = "".join(cell["source"]) if isinstance(cell["source"], list) else cell["source"]
+        ast.parse(src, filename=f"colab_cell_{i}")
+
+    out = subprocess.check_output(
+        [sys.executable, str(ROOT / "scripts" / "extract.py"), "--help"], text=True
+    )
+    assert "--unet-seed" in out and "--model-id" in out

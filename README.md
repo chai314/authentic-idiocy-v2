@@ -183,8 +183,9 @@ that openly.
 - Tiny-GenImage only (7 generators, no SD1.4).
 - Ablations (`sub30`) use **420 test images**, Monte Carlo (`sub15`) uses **210**, and
   orthogonal (`sub8`) uses **112**, so their CIs are wider (~±0.05 to ±0.07).
-- `random_init` UNet was run with 1 seed on raw files only; multi-seed `jpeg96` runs and a
-  resize-first / size-matched holdout probe are staged in `notebooks/colab_audit_followups.ipynb`.
+- `random_init` UNet was run with 1 seed on raw files only; full-test-set (n = 3,750)
+  multi-seed `jpeg96` runs, direct `VAE.decode(0)` anchor checks, and a second SD 2.0-base
+  backbone are staged in `notebooks/colab_audit_followups.ipynb`.
 - The main run uses one shared set of random directions across images.
 - Stable Diffusion 2 swap was planned but not run (compute budget).
 
@@ -228,9 +229,10 @@ python -m venv .venv
 
 - `kaggle/run_pipeline.py` lists the original Kaggle T4 pipeline.
 - `notebooks/authentic_idiocy_v2.ipynb` wraps the full pipeline for Colab / Kaggle.
-- `notebooks/colab_audit_followups.ipynb` is a self-contained Colab GPU notebook for the
-  post-audit follow-up experiments (multi-seed `random_init` UNet under `jpeg96`, larger
-  `sub` sample sizes, and a resize-first / size-matched holdout probe & calibration check).
+- `notebooks/colab_audit_followups.ipynb` is a self-contained Colab GPU notebook (A100 / L4)
+  for the full-test-set crown-jewel verification suite (n = 3,750 under `jpeg96` across `real`,
+  `zero`, `echo`, and multi-seed `random_init`, direct `VAE.decode(0)` anchor verification across
+  all 3 regimes, and a second SD 2.0-base backbone, with GitHub auto-checkpointing to `colab-results`).
 
 ## App
 
