@@ -1,0 +1,22 @@
+# Direct dependencies pinned to the versions CI resolved on 2026-11-25 (run 45520895114,
+# Python 3.11). Use:  pip install -c constraints.txt -e ".[gpu,dev]"
+# torch is pinned without the "+cpu" local tag so the same file works with any wheel index.
+# pyproject.toml keeps the loose ranges; this file is what reproduces the committed tables.
+torch==2.15.0
+transformers==5.24.1
+numpy==2.4.6
+pillow==13.0.0
+pandas==3.1.1
+pyarrow==26.0.1
+scipy==1.17.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+requests==2.34.2
+datasets==5.2.0
+safetensors==0.8.0
+tabulate==0.10.0
+diffusers==0.43.0
+accelerate==1.16.0
+peft==0.22.0
+pytest==9.2.0
+ruff==0.17.6

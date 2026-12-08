@@ -17,9 +17,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
+from torch import nn
 
 from . import DetectorOutput
 
@@ -79,6 +79,11 @@ class TrainedDetector:
         self.meta = json.loads((self.dir / "meta.json").read_text())
         if model is None:
             adapter = self.dir / "adapter"
+            if self.meta.get("stage") == "lora" and not adapter.is_dir():
+                # without the adapter the LoRA head would silently run on plain CLIP features
+                raise FileNotFoundError(
+                    f"{self.dir} is a LoRA detector (meta.json stage=lora) but "
+                    f"{adapter} is missing; the head is only valid on top of the adapter.")
             model, processor = load_clip(self.meta.get("clip_id", CLIP_ID), self.device,
                                          adapter if adapter.exists() else None)
         self.model, self.processor = model, processor

@@ -20,9 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from authidiocy.data import ImageSource, read_manifest  # noqa: E402
-from authidiocy.preprocess import prepare  # noqa: E402
-from authidiocy.store import ScoreStore  # noqa: E402
+from authidiocy.data import ImageSource, read_manifest
+from authidiocy.preprocess import prepare
+from authidiocy.seeds import chunk_seed, seed_scheme_for
+from authidiocy.store import ScoreStore
 
 
 def build_detector(a):
@@ -37,8 +38,8 @@ def build_detector(a):
     from authidiocy.detectors.manifold import ManifoldCriterion
 
     return ManifoldCriterion(model_id=a.model_id, space=a.space, s=a.s, sampler=a.sampler, caption=a.caption,
-                             unet_mode=a.unet_mode, latent=a.latent, time_frac=a.time_frac,
-                             shared_noise=a.shared_noise, batch=a.batch)
+                             unet_mode=a.unet_mode, unet_seed=a.unet_seed, latent=a.latent,
+                             time_frac=a.time_frac, shared_noise=a.shared_noise, batch=a.batch)
 
 
 def store_key(det, a) -> str:
@@ -78,6 +79,8 @@ def main():
     p.add_argument("--sampler", default="iid")
     p.add_argument("--caption", default="empty")
     p.add_argument("--unet-mode", default="real")
+    p.add_argument("--unet-seed", type=int, default=0,
+                   help="RNG seed for --unet-mode random_init (default 0)")
     p.add_argument("--latent", default="sample")
     p.add_argument("--time-frac", type=float, default=0.01)
     p.add_argument("--shared-noise", action="store_true")
@@ -87,8 +90,12 @@ def main():
     m = read_manifest(a.manifest, a.sets.split(","), a.per_gen, a.n_real)
     det = build_detector(a)
     key = store_key(det, a)
+    scheme, legacy = seed_scheme_for(Path(a.store) / key)
+    if legacy:
+        print(f"[{key}] existing store has no seed_scheme: keeping the old positional seeds "
+              "for this store", flush=True)
     cfg = {**det.config(), "regime": a.regime, "corruption": a.corruption,
-           "per_gen": a.per_gen, "n_real": a.n_real, "seed": a.seed}
+           "per_gen": a.per_gen, "n_real": a.n_real, "seed": a.seed, "seed_scheme": scheme}
     store = ScoreStore(a.store, key, cfg)
     done = store.done_ids()
     todo = m[~m.id.isin(done)]
@@ -100,7 +107,7 @@ def main():
     for i in range(0, len(ids), bs):
         chunk = ids[i : i + bs]
         imgs = [prepare(src.get(x), a.regime, a.corruption) for x in chunk]
-        seed = a.seed * 1_000_003 + i
+        seed = chunk_seed(scheme, a.seed, chunk, i)
         out = det.score(imgs, seed=seed)
         for j, x in enumerate(chunk):
             terms = out.extras["terms"][j] if "terms" in out.extras else None

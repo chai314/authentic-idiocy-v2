@@ -17,8 +17,8 @@ jobs:
           cache: pip
       - name: Install (CPU torch)
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[gpu,dev]"
+          pip install -c constraints.txt torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -c constraints.txt -e ".[gpu,dev]"
       - name: Unit tests (tiny random models, no downloads)
         run: pytest -q
 
@@ -35,15 +35,19 @@ jobs:
           cache: pip
       - name: Install (analysis only)
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e .
+          pip install -c constraints.txt torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -c constraints.txt -e .
       - name: Rebuild tables and figures
-        run: bash scripts/reproduce_tables.sh
-      - name: Did the committed results change?
-        # Bootstrap seeds are fixed, so a clean rebuild should reproduce results/summary.md.
-        continue-on-error: true
-        run: git diff --stat --exit-code -- results/summary.md
+        # delete first: otherwise a table the rebuild skips would still match its committed copy
+        run: |
+          python scripts/check_results.py --clean
+          bash scripts/reproduce_tables.sh
+      - name: Do the rebuilt results match the committed ones?
+        # Bootstrap seeds are fixed, so a clean rebuild must reproduce every committed table
+        # (CSV and JSON under results/, plus summary.md) to 1e-6. Blocking.
+        run: python scripts/check_results.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: results
           path: |
@@ -53,5 +57,6 @@ jobs:
             results/c4_mechanism.*
             results/compare__*.csv
             results/c6_fusion__*.csv
+            results/holdout_by_real_size.csv
             results/q3_antithetic__*.csv
             results/q4_probe_curve__*.csv

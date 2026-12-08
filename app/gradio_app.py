@@ -23,25 +23,26 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import requests  # noqa: E402
-import torch  # noqa: E402
-from PIL import Image  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
+import torch
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import gradio as gr  # noqa: E402
+import gradio as gr
 
-from authidiocy.calibration import Calibration  # noqa: E402
-from authidiocy.preprocess import prepare  # noqa: E402
+from authidiocy.calibration import Calibration
+from authidiocy.preprocess import prepare
+from authidiocy.safe_fetch import UnsafeURL, fetch_bytes
 
 # each detector runs in the exact configuration it was calibrated and evaluated in
 REGIME = {"trained": "jpeg96", "rigid": "jpeg96", "manifold": "raw"}
 COLORS = {"trained": "#1baf7a", "rigid": "#eb6834", "manifold": "#2a78d6"}
 INK, MUTED, GRID = "#0b0b0b", "#898781", "#e1e0d9"
 MAX_BYTES = 10 * 1024 * 1024
+LARGE_PX = 640  # long side above this, the trained and RIGID verdicts are unreliable
 HOLDOUT_TAG = "holdout"  # results keys containing this are the modern 2024-26 holdout (T9)
 
 p = argparse.ArgumentParser()
@@ -125,24 +126,21 @@ def track_record(key: str) -> tuple[str, float | None]:
     if hf:
         h = pd.read_csv(hf[0])
         hold = float(h[h.generator == "ALL"].auc.iloc[0])
-        lines.append(f"| **2024–26 holdout** | {hold:.2f} | — |")
+        lines.append(f"| **2024–26 holdout, pooled over image sizes** | {hold:.2f} | — |")
     return "\n".join(lines), hold
 
 
 # ------------------------------------------------------------------ input
 def fetch_url(url: str) -> Image.Image:
-    if not url.lower().startswith(("http://", "https://")):
-        raise gr.Error("URL must start with http:// or https://")
-    r = requests.get(url, stream=True, timeout=10, headers={"User-Agent": "authidiocy-demo"})
-    r.raise_for_status()
-    buf = io.BytesIO()
-    for chunk in r.iter_content(64 * 1024):
-        buf.write(chunk)
-        if buf.tell() > MAX_BYTES:
-            raise gr.Error("Image is larger than 10 MB.")
     try:
-        return Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
-    except Exception as e:  # noqa: BLE001
+        data = fetch_bytes(url, MAX_BYTES)
+    except UnsafeURL as e:
+        raise gr.Error(str(e)) from e
+    except Exception as e:
+        raise gr.Error(f"Could not fetch that URL ({type(e).__name__}).") from e
+    try:
+        return Image.open(io.BytesIO(data)).convert("RGB")
+    except Exception as e:
         raise gr.Error(f"That URL did not return an image ({e}).") from e
 
 
@@ -150,6 +148,8 @@ def get_image(upload, url) -> Image.Image:
     if upload is not None:
         return upload
     if url and url.strip():
+        if ARGS.share:  # a public server must not fetch URLs for strangers
+            raise gr.Error("URL input is disabled when the app is shared; upload the image.")
         return fetch_url(url.strip())
     raise gr.Error("Upload an image or paste an image URL first.")
 
@@ -174,6 +174,29 @@ def calib_plot(cal: Calibration, raw: float, color: str):
     return fig
 
 
+def large_real_fpr(key: str) -> tuple[float, int] | None:
+    """(false-positive rate, n reals) of this detector on large (>=1024 px) real holdout photos,
+    from results/holdout_by_real_size.csv; None if that configuration was not measured."""
+    f = ROOT / "results" / "holdout_by_real_size.csv"
+    if not f.exists():
+        return None
+    t = pd.read_csv(f)
+    r = t[(t.key == f"{key}__{HOLDOUT_TAG}") & (t.stratum == "large")]
+    if r.empty:
+        return None
+    return float(r.fpr_at_main_threshold.iloc[0]), int(r.n_real.iloc[0])
+
+
+def size_warning(key: str, long_side: int) -> str:
+    m = large_real_fpr(key)
+    msg = (f"⚠️ **Unreliable at this size ({long_side} px long side).** "
+           "The 5% threshold was set on small photos.")
+    if m is None:
+        return msg + " This configuration has no measured false-positive rate on large photos."
+    return msg + (f" On large real photos (≥1024 px) this detector flagged **{m[0]:.0%}** of "
+                  f"{m[1]} real photos, not 5%. A flag here says little, and so does a pass.")
+
+
 def panel(name: str, original: Image.Image):
     det = get_det(name)
     img = prepare(original, REGIME[name])
@@ -185,14 +208,22 @@ def panel(name: str, original: Image.Image):
     title = {"trained": f"Trained detector · {det.dir.name}" if name == "trained" else "",
              "rigid": f"RIGID · {ARGS.rigid_model.split('/')[-1]}",
              "manifold": f"Manifold criterion · s={ARGS.s}"}[name]
+    unreliable = name in ("trained", "rigid") and max(original.size) > LARGE_PX
+    warn = size_warning(key, max(original.size)) if unreliable else ""
     if cal is None:
         verdict, flagged = (f"Raw score {raw:.4f}. ⚠️ **Uncalibrated**: no `calib/{key}.json`.",
                             None)
         fig = None
+        if unreliable:
+            verdict = warn + "\n\n" + verdict
     else:
         flagged = cal.flagged(raw)
-        verdict = ("🟠 **Unusual for real photos**" if flagged
-                   else "🟢 **Consistent with real photos**")
+        if unreliable:  # no firm verdict, and the panel stays out of the agree/disagree line
+            verdict = warn + "\n\n**No verdict: unreliable at this size.**"
+            flagged = None
+        else:
+            verdict = ("🟠 **Unusual for real photos**" if flagged
+                       else "🟢 **Consistent with real photos**")
         verdict += (f"\n\nMore AI-like than **{cal.percentile(raw):.0f}%** of "
                     f"{len(cal.scores)} real calibration photos · {out.seconds:.1f}s")
         fig = calib_plot(cal, raw, COLORS[name])
@@ -220,13 +251,18 @@ def analyze(upload, url):
                                    "notebook with `--share`."}[name], None
         outs += [md, fig]
     known = [f for f in flags if f is not None]
+    skipped = len(flags) - len(known)
     if not known:
-        agree = ""
+        agree = "**No detector gives a reliable verdict on this image.**" if skipped else ""
     elif all(known) or not any(known):
-        agree = "**The detectors agree.**" if len(known) > 1 else ""
+        agree = ("**The detectors agree.**" if not skipped else
+                 "**The remaining detectors agree.**") if len(known) > 1 else ""
     else:
         agree = ("**The detectors disagree.** Treat this image as uncertain; each panel shows "
                  "how often that detector is right.")
+    if skipped and known:
+        agree = ((agree + " " if agree else "Only one panel has a verdict. ")
+                 + "Panels without a verdict (unreliable at this image size) are left out.")
     return [img, agree] + outs
 
 
@@ -237,12 +273,18 @@ fine-tuned), trained on Tiny-GenImage's train split.
 **RIGID** (He et al. 2024): real photos have DINOv2 embeddings that barely move under small
 noise.
 
-**Manifold criterion** (Brokman et al., ICLR 2025): generated images sit near peaks of Stable
-Diffusion's learned density; measured by perturbing on a sphere and reading the denoiser.
+**Manifold criterion** (Brokman et al., ICLR 2025): the paper claims that generated images sit
+near peaks of Stable Diffusion's learned density, measured by perturbing on a sphere and
+reading the denoiser. That is the paper's claim, not an established fact: our null-model tests
+on this benchmark (a zero or random-init UNet does as well or better) contradict it, and on
+recent generators the criterion's direction inverts.
 
 Every threshold is set on **real photos only**, at a 5% false-positive rate, so about 1 in 20
-real photos is flagged by design. Images are centre-cropped to ≤512 px and re-encoded as JPEG
-q96 first. Track records are measured on held-out test images. A score is evidence, not proof.
+real photos is flagged by design. That rate was set on small ImageNet-style photos; on large
+photos it is much higher (the trained and RIGID panels warn when the image is above 640 px).
+The trained and RIGID panels centre-crop the image to ≤512 px and re-encode it as JPEG q96
+first; the manifold panel uses the raw file. Track records are measured on held-out test
+images, and the holdout row is pooled over image sizes. A score is evidence, not proof.
 """
 
 
@@ -253,7 +295,8 @@ def build() -> gr.Blocks:
         with gr.Row():
             upload = gr.Image(type="pil", label="Upload an image", height=260)
             with gr.Column():
-                url = gr.Textbox(label="…or an image URL", placeholder="https://…")
+                url = gr.Textbox(label="…or an image URL", placeholder="https://…",
+                                 visible=not ARGS.share, interactive=not ARGS.share)
                 btn = gr.Button("Analyze", variant="primary")
                 seen = gr.Image(label="What the detectors see", height=170, interactive=False)
         agree = gr.Markdown()

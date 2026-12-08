@@ -13,9 +13,9 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
@@ -26,6 +26,8 @@ PAPER = {"ADM": 0.68, "BigGAN": 0.86, "GLIDE": 0.95, "Midjourney": 0.63, "SD15":
          "VQDM": 0.87, "Wukong": 0.79}  # Brokman et al. Table 3 (notes/paper_reference_numbers.md)
 MAIN_M = "manifold-clip_iid_s8_blip_shared__raw"
 MAIN_R = "rigid-dinov2-large_lam0.05__raw"
+ZS_M = "manifold-clip_iid_s8_blip_shared__jpeg96__sub30"  # F4 zero-shot, probe's regime
+ZS_R = "rigid-dinov2-large_lam0.05__jpeg96"
 
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": GRID, "axes.grid": True, "grid.color": GRID,
@@ -44,6 +46,15 @@ def overall(key: str):
         return None
     r = t[t.generator == "ALL"].iloc[0]
     return r.auc, r.lo, r.hi
+
+
+def n_images(key: str) -> int | None:
+    """Test images behind a store's AUCs (real + fake rows of its ALL line)."""
+    t = pg(key)
+    if t is None:
+        return None
+    r = t[t.generator == "ALL"].iloc[0]
+    return int(r.n_real + r.n_fake)
 
 
 def save(fig, name: str, subtitle: str):
@@ -103,12 +114,12 @@ def f2_nulls():
     ax.set_xlabel("AUC")
     ax.set_xlim(0.55, 0.95)
     mech = RES / "c4_mechanism.json"
-    sub = "840 images (dev+test), s = 8, empty caption."
+    sub = f"{n_images(keys[0][1])} test images, s = 8, empty caption."
     if mech.exists():
         j = json.loads(mech.read_text())
         sub += (f" Zero-UNet bias term explains r² = {j['share_of_realC_variance_explained_by_zeroBias']:.2f}"
                 " of the real criterion across images.")
-    ax.set_title("C4: removing the diffusion model does not hurt detection; it helps")
+    ax.set_title("C4: null UNets match or beat the real one")
     save(fig, "F2_null_models", sub)
 
 
@@ -122,20 +133,43 @@ def f3_holdout():
     gens = [g for g in tabs[0][1].generator if g != "ALL"]
     gens = ["ALL"] + sorted(gens)
     x = np.arange(len(gens))
-    fig, ax = plt.subplots(figsize=(6.5, 3.7))
+    strata = RES / "holdout_by_real_size.csv"
+    st = pd.read_csv(strata) if strata.exists() else None
+    if st is not None:
+        fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.7),
+                                      gridspec_kw={"width_ratios": [2.6, 1]})
+    else:
+        fig, ax = plt.subplots(figsize=(6.5, 3.7))
     for i, (n, t, c) in enumerate(tabs):
         t = t.set_index("generator").reindex(gens)
         whisk(ax, x, t.auc, t.lo, t.hi, c, label=n, offset=(i - 1) * 0.22)
     ax.axhline(0.5, color=INK, ls="--", lw=0.8)
     ax.text(-0.45, 0.52, "chance", fontsize=7, color=MUTED, ha="left")
     ax.set_xticks(x, gens, rotation=35, ha="right", fontsize=7.5)
-    ax.set_ylabel("AUC")
+    ax.set_ylabel("AUC (all holdout reals, pooled over sizes)")
     ax.set_ylim(0, 1)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), fontsize=8, ncol=3)
     ax.set_title("Modern holdout (2024–26 generators): the manifold criterion inverts",
                  pad=22)
-    save(fig, "F3_holdout", "OpenFake core/test, 10 recent generators; thresholds and score "
-         "direction fixed on Tiny-GenImage.")
+    sub = (f"OpenFake core/test, {len(gens) - 1} recent generators; thresholds and score "
+           "direction fixed on Tiny-GenImage.")
+    if st is not None:
+        names = [("manifold", "manifold (raw)", BLUE), ("RIGID", "RIGID-large (raw)", ORANGE),
+                 ("probe", "trained probe-all8 (jpeg96)", AQUA)]
+        for j, (nm, det, c) in enumerate(names):
+            vals = [st[(st.detector == det) & (st.stratum == sz)] for sz in ("small", "large")]
+            if any(v.empty for v in vals):
+                continue
+            ax2.bar(np.arange(2) + (j - 1) * 0.26, [v.auc.iloc[0] for v in vals], 0.24,
+                    color=c, label=nm)
+        nr = {sz: int(st[st.stratum == sz].n_real.iloc[0]) for sz in ("small", "large")}
+        ax2.set_xticks([0, 1], [f"small reals\n(<=640 px, n={nr['small']})",
+                                f"large reals\n(>=1024 px, n={nr['large']})"], fontsize=7.5)
+        ax2.axhline(0.5, color=INK, ls="--", lw=0.8)
+        ax2.set_ylim(0, 1)
+        ax2.set_title("AUC by size of the real photos", fontsize=9)
+        sub += " Right: each size stratum of reals vs all holdout fakes (holdout_by_real_size.csv)."
+    save(fig, "F3_holdout", sub)
 
 
 def f4_trained_vs_zeroshot():
@@ -146,7 +180,8 @@ def f4_trained_vs_zeroshot():
     g = c.groupby("n_fakes").auc_unseen_mean.agg(["mean", "min", "max"]).reset_index()
     fig, ax = plt.subplots(figsize=(6.5, 3.0))
     ax.fill_between(g.n_fakes, g["min"], g["max"], color=AQUA, alpha=0.2, lw=0)
-    ax.plot(g.n_fakes, g["mean"], "o-", color=AQUA, label="frozen CLIP probe (5 seeds)")
+    ax.plot(g.n_fakes, g["mean"], "o-", color=AQUA,
+            label=f"frozen CLIP probe ({c.seed.nunique()} seeds)")
     unseen = [x for x in PAPER if x != "SD15"]
     lora = []
     for n, k in ((32, "trained-lora-sd15-n32__jpeg96"), (128, "trained-lora-sd15-n128__jpeg96"),
@@ -160,8 +195,9 @@ def f4_trained_vs_zeroshot():
         lora.append((int(g.n_fakes.max()), float(np.mean(full))))
     if lora:
         ax.plot(*zip(*lora), "s--", color=YELLOW, label="LoRA fine-tune")
-    for k, n, col in ((MAIN_M, "manifold (zero-shot)", BLUE), (MAIN_R, "RIGID (zero-shot)",
-                                                              ORANGE)):
+    # zero-shot lines in the probe's regime (jpeg96), not on raw files
+    for k, n, col in ((ZS_M, "manifold (zero-shot, jpeg96)", BLUE),
+                      (ZS_R, "RIGID-large (zero-shot, jpeg96)", ORANGE)):
         t = pg(k)
         if t is not None:
             v = t[t.generator.isin(unseen)].auc.mean()
@@ -169,11 +205,12 @@ def f4_trained_vs_zeroshot():
             ax.text(9, v + 0.008, f"{n}: {v:.2f}", color=col, fontsize=7.5)
     ax.set_xscale("log")
     ax.set_xlabel("labelled fakes from SD 1.5 used for training")
-    ax.set_ylabel("mean AUC on 6 unseen generators")
+    ax.set_ylabel(f"mean AUC on {len(unseen)} unseen generators")
+    ax.set_ylim(0.48, 0.92)
     ax.legend(loc="lower right", fontsize=8)
     ax.set_title("Q4: trained on one generator vs zero-shot, on unseen generators")
-    save(fig, "F4_trained_vs_zeroshot", "Trained on SD 1.5 fakes + reals (Tiny-GenImage train), "
-         "tested on ADM, BigGAN, GLIDE, Midjourney, VQDM, Wukong.")
+    save(fig, "F4_trained_vs_zeroshot", "SD 1.5 fakes + reals for training; tested on "
+         + ", ".join(unseen) + ". All jpeg96.")
 
 
 def f5_corruptions():
@@ -182,7 +219,7 @@ def f5_corruptions():
             ("RIGID", "rigid-dinov2-large_lam0.05__jpeg96{}__sub30", ORANGE),
             ("trained probe", "trained-probe-all8__jpeg96{}__sub30", AQUA)]
     fig, ax = plt.subplots(figsize=(6.5, 2.9))
-    drawn = 0
+    drawn, n_img = 0, None
     for i, (n, pat, col) in enumerate(dets):
         pts = [(j, overall(pat.format("" if c == "none" else f"__{c}"))) for j, c in
                enumerate(conds)]
@@ -190,6 +227,7 @@ def f5_corruptions():
         if len(pts) < 3:
             continue
         drawn += 1
+        n_img = n_img or n_images(pat.format(""))
         xs = np.array([j for j, _ in pts]) + (i - 1) * 0.12
         a = np.array([v[0] for _, v in pts])
         ax.errorbar(xs, a, yerr=[a - [v[1] for _, v in pts], [v[2] for _, v in pts] - a],
@@ -200,9 +238,10 @@ def f5_corruptions():
     ax.set_xticks(range(len(conds)), ["clean", "JPEG 90", "JPEG 75", "JPEG 50", "blur",
                                       "0.5x"])
     ax.set_ylabel("AUC")
+    ax.set_ylim(0.58, 1.01)
     ax.legend(fontsize=8, loc="lower left", ncol=3)
     ax.set_title("C5: robustness to corruptions (applied to real and fake alike)")
-    save(fig, "F5_corruptions", "840 images per condition, format-controlled (jpeg96) before "
+    save(fig, "F5_corruptions", f"{n_img} test images per condition, format-controlled (jpeg96) before "
          "corruption.")
 
 
@@ -241,8 +280,9 @@ def f7_parity():
         ax.set_xlabel(f"{nm}: official script")
         ax.set_ylabel(f"{nm}: our reimplementation")
         ax.set_title(f"{nm}: r = {np.corrcoef(x, y)[0, 1]:.4f}")
-    save(fig, "F7_parity", "54 images (50 Tiny-GenImage + 4 official examples), s = 8, "
-         "3 repeats each, empty prompt; bars = combined MC standard error.")
+    n_off = int(d.id.str.startswith("official/").sum())
+    save(fig, "F7_parity", f"{len(d)} images ({len(d) - n_off} Tiny-GenImage + {n_off} official "
+         "examples), s = 8, 3 repeats each, empty prompt; bars = combined MC standard error.")
 
 
 def f8_mc():
@@ -259,13 +299,14 @@ def f8_mc():
     ax.set_xlabel("perturbations s (UNet calls per image)")
     ax.set_ylabel("AUC")
     ax.legend(fontsize=8, loc="lower right")
-    sub = "420 images, prefixes of one s = 32 run."
+    sub = (f"{n_images('manifold-clip_iid_s32_empty_shared__raw__sub15')} test images, "
+           "prefixes of one s = 32 run.")
     q3 = sorted(RES.glob("q3_antithetic__*.csv"))
     if q3:
         a = pd.read_csv(q3[0])
         sub += (f" Antithetic variance ratio: measured {a.ratio.median():.3f}, "
                 f"predicted {a.pred_ratio.median():.3f}.")
-    ax.set_title("C3/Q3: the Monte Carlo budget barely matters, as predicted")
+    ax.set_title("C3/Q3: the Monte Carlo budget barely matters")
     save(fig, "F8_monte_carlo", sub)
 
 

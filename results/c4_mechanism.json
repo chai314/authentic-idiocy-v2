@@ -7,5 +7,5 @@
  "share_of_realC_variance_explained_by_zeroBias": 0.7645978345965176,
  "corr_realBias_vs_zeroBias": 0.8875731823227889,
  "corr_realC_vs_randomC": 0.8635334219285634,
- "reading": "With a zero UNet the criterion reduces to cos(CLIP(x), CLIP(VAE.decode(0))); its AUC matches or beats the full criterion, and it explains r^2 of the real criterion's per-image variation."
+ "reading": "With a zero UNet the criterion reduces, up to a small noise term from kappa, to cos(CLIP(x), CLIP(VAE.decode(0))); its AUC matches or beats the full criterion. r^2 is the share of the variance of the real criterion's scores across images that the zero-UNet bias term explains; it is not a share of detection ability."
 }

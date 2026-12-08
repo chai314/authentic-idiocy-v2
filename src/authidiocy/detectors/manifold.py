@@ -69,6 +69,7 @@ class ManifoldCriterion:
         sampler: str = "iid",
         caption: str = "empty",
         unet_mode: str = "real",
+        unet_seed: int = 0,
         latent: str = "sample",
         shared_noise: bool = False,
         batch: int = 8,
@@ -82,7 +83,9 @@ class ManifoldCriterion:
         assert latent in ("sample", "mean")
         self.model_id, self.clip_id, self.space = model_id, clip_id, space
         self.time_frac, self.s, self.sampler, self.caption = time_frac, s, sampler, caption
-        self.unet_mode, self.latent, self.shared_noise = unet_mode, latent, shared_noise
+        self.unet_mode, self.unet_seed, self.latent, self.shared_noise = (
+            unet_mode, unet_seed, latent, shared_noise
+        )
         self.batch, self.resolution, self.k_embed = batch, resolution, k_embed
         # "torch": F.interpolate in fp32 (default); "torchvision": Resize on the model-dtype
         # tensor, exactly as the reference does it (parity diagnosis, see notes/)
@@ -101,7 +104,7 @@ class ManifoldCriterion:
         if self.clip is not None:
             self.clip = self.clip.eval().to(self.device)  # fp32, as the reference
         if self.unet_mode == "random_init":
-            self.unet = self._random_unet(self.unet)
+            self.unet = self._random_unet(self.unet, self.unet_seed)
         self._blip = None
         self._noise_cache: dict = {}
 
@@ -125,17 +128,20 @@ class ManifoldCriterion:
         return comps
 
     @staticmethod
-    def _random_unet(unet):
+    def _random_unet(unet, seed: int = 0):
         g = torch.random.get_rng_state()
-        torch.manual_seed(0)
+        torch.manual_seed(seed)
         rnd = type(unet).from_config(unet.config).to(unet.device, unet.dtype).eval()
         torch.random.set_rng_state(g)
         return rnd
 
     def config(self) -> dict:
-        return {k: getattr(self, k) for k in (
+        cfg = {k: getattr(self, k) for k in (
             "model_id", "clip_id", "space", "time_frac", "s", "sampler", "caption",
             "unet_mode", "latent", "shared_noise", "resolution", "k_embed", "resize")}
+        if self.unet_mode == "random_init" and self.unet_seed != 0:
+            cfg["unet_seed"] = self.unet_seed
+        return cfg
 
     def key(self) -> str:
         parts = [f"manifold-{self.space}", self.sampler, f"s{self.s}", self.caption]
@@ -143,6 +149,8 @@ class ManifoldCriterion:
             parts.append(self.model_id.split("/")[-1])
         if self.unet_mode != "real":
             parts.append(self.unet_mode)
+            if self.unet_mode == "random_init" and self.unet_seed != 0:
+                parts.append(f"useed{self.unet_seed}")
         if self.latent != "sample":
             parts.append("latmean")
         if self.shared_noise:

@@ -17,6 +17,7 @@ done
 $PY scripts/analyze.py compare manifold-clip_iid_s8_blip_shared__raw rigid-dinov2-large_lam0.05__raw
 $PY scripts/analyze.py compare manifold-clip_iid_s8_blip_shared__raw__holdout \
                                rigid-dinov2-large_lam0.05__raw__holdout
+$PY scripts/analyze.py holdout-strata
 $PY scripts/analyze.py variance manifold-clip_iid_s32_empty_shared__raw__sub15 \
                                 manifold-clip_antithetic_s32_empty_shared__raw__sub15
 $PY scripts/analyze.py fusion manifold-clip_iid_s8_blip_shared__raw trained-probe-all8-1k__jpeg96
