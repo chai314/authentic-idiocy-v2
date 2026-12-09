@@ -105,7 +105,7 @@ class ManifoldCriterion:
             self.text_encoder = self.text_encoder.eval().to(self.device, self.dtype)
         self.clip, self.clip_proc = c.get("clip"), c.get("clip_processor")
         if self.clip is not None:
-            self.clip = self.clip.eval().to(self.device)  # fp32, as the reference
+            self.clip = self.clip.eval().to(self.device)  # weights kept fp32; CUDA path uses autocast(fp16)
         if self.unet_mode == "random_init":
             self.unet = self._random_unet(self.unet, self.unet_seed)
         self._blip = None

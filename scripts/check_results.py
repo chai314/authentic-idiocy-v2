@@ -26,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = ("results/compute_log_*", "results/parity*", "results/**/parity*",
-        "results/q4_probe_curve*", "results/scores/*", "results/eval_log.txt")
+        "results/q4_probe_curve*", "results/scores/*", "results/crown_jewel/*",
+        "results/eval_log.txt")
 
 
 def wanted(rel: str) -> bool:

@@ -82,7 +82,8 @@ CLIP and weights the `bias` term by √512 (~92% of the score), the zero-UNet fo
 `cos(CLIP(x), CLIP(VAE.decode(0)))`. Directly computing `e0 = CLIP(VAE.decode(0))` on GPU
 (`results/crown_jewel/stage2_direct_anchor.csv`, `n = 3,750`) reproduces the zero-UNet bias at
 **r = 0.9999**, reaches AUC **0.773** (`raw`), **0.763** (`jpeg96`), and **0.781**
-(`jpeg96_res256`) — while random CLIP unit vectors sit near chance (~0.50) — and explains
+(`jpeg96_res256`) — compared to 3 random isotropic CLIP unit vectors averaging **0.543** under
+`jpeg96` (`0.499, 0.512, 0.620`; `0.496–0.683` across all regimes) — and explains
 **r² = 0.784** of the real SD v1.4 detector's score variance across all 3,750 `jpeg96` test
 images (`results/crown_jewel/stage2_mechanism_jpeg96_full.json`).
 
@@ -135,7 +136,8 @@ size. A logistic regression seeing only width, height, format and bytes per pixe
 **AUC 1.000** on every generator. Re-saving every image as JPEG q=96 (`jpeg96`) or resizing to
 256 px (`jpeg96_res256`) **reduces** (but does not completely remove: reals are JPEG-encoded
 twice vs fakes once, and sizes still differ) this bias. RIGID moves from 0.851 (`raw`) to
-0.833 (`jpeg96`) to 0.812 (`jpeg96_res256`); the manifold detector stays around 0.74.
+0.833 (`jpeg96`) to 0.812 (`jpeg96_res256`); the full-test-set manifold detector moves from
+0.739 (`raw`, BLIP) to 0.718 (`jpeg96`, empty; 0.735–0.743 on `sub30`).
 
 **Q2. Which part of the formula does the work?** The formula adds three terms: a *bias* term
 (how the predicted noise lines up with the image in CLIP space), a *curvature* term κ, and a
@@ -146,9 +148,10 @@ captions give the same AUC as an empty caption (0.764 vs 0.764).
 **Q3. Can we predict how many random samples are needed?** Averaging over random directions on
 the latent sphere is a Monte Carlo estimate. Because single-direction noise is only 1.8–2.1%
 of between-image variance, a binormal model predicts nearly flat AUC across `s` (in-sample).
-For antithetic sampling (`sub15`, 210 test images), the median predicted variance ratio was
-**0.961** vs **0.940** measured (~2% median gap, within the pre-registered 10% tolerance,
-though both share the same data and per-image ratios range from 0.27 to 2.29).
+For antithetic sampling (`sub15`), the median predicted variance ratio was **0.961** vs
+**0.940** measured across all 420 `dev + test` images (~2% median gap), and **0.957** vs
+**0.907** on the 210 test images alone (~5.3% gap, still within the pre-registered 10%
+tolerance, though both share the same data and per-image ratios range from 0.27 to 2.29).
 
 **Q4. When does a trained detector beat a zero-shot one on new generators?** All comparisons
 below are in the same `jpeg96` regime:
@@ -188,6 +191,7 @@ that openly.
 - Tiny-GenImage only (7 generators, no SD1.4) for the main benchmark, plus OpenFake (10 newer 2024–26 generators) for holdout.
 - Secondary ablations (`sub30` raw/LLaVA/perturbation) use **420 test images**, Monte Carlo (`sub15`) uses **210**, and orthogonal (`sub8`) uses **112**; the core null-UNet, direct-anchor, and SD 2.0-base results all use the **full 3,750-image test set** under `jpeg96`.
 - The main run uses one shared set of random directions across images.
+- `SD v1.4 random_init` seed 2 and the three `SD 2.0-base` runs used the fused GPU bicubic + fp16 CLIP path (`_decode_and_clip`, commit `39c60d8`); `SD v1.4 random_init` seed 2 (`0.774`) matches pre-`39c60d8` seeds 0 and 1 (`0.777, 0.772`) within 0.003 AUC.
 
 ## The three detectors
 
