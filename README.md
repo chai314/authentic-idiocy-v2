@@ -2,15 +2,18 @@
 
 > **TL;DR.** We rebuilt the training-free AI-image detector from Brokman et al. (ICLR 2025).
 > Our scores match the official code at r = 0.9988 (no systematic offset, though a strict 3-SE
-> per-image gate formally fails). On the full Tiny-GenImage test set (n = 3,750), the detector
-> gets AUC 0.739 — below the paper's ~0.80 and behind RIGID (0.851). On a 420-image ablation
-> subset, swapping Stable Diffusion's UNet for zeros or random weights raises AUC from 0.764 to
-> 0.796 (zero) and 0.830 (random, single raw seed); the zero-UNet result holds under format
-> control (0.773 vs 0.735 at jpeg96). One CLIP similarity to a fixed VAE decoding explains
-> r² = 0.76 of the variance in the real detector's scores. On 2024–26 generators (OpenFake
-> holdout), the manifold detector inverts (AUC 0.310 pooled; 0.258 small reals, 0.401 large
-> reals), while pooled holdout AUCs for RIGID and our trained probe are confounded by image
-> size and collapse to near chance (~0.51–0.54) on size-matched large real photos.
+> per-image gate formally fails). Across all **3,750 Tiny-GenImage test images** under `jpeg96`
+> format control and **two diffusion backbones** (SD v1.4 and SD 2.0-base), swapping the
+> pretrained UNet (**0.718** / **0.723** AUC) for an **all-zero UNet** (**0.762** / **0.777**),
+> an **echo UNet** (**0.731** on SD v1.4), or **random-init UNets** (**0.774 ± 0.003** across
+> 3 seeds on SD v1.4; **0.780** on SD 2.0-base) statistically significantly **beats** the real
+> UNet in every single case. Direct CLIP cosine similarity to a single blank-latent decode
+> `CLIP(VAE.decode(0))` alone reaches **0.763** (`jpeg96`), **0.773** (`raw`), and **0.781**
+> (`jpeg96_res256`) AUC, and explains **r² = 0.784** of the real detector's score variance
+> (`n = 3,750`, `jpeg96`). On 2024–26 generators (OpenFake holdout), the manifold detector
+> inverts (AUC 0.310 pooled; 0.258 small reals, 0.401 large reals), while pooled holdout AUCs
+> for RIGID and our trained probe are confounded by image size and collapse to near chance
+> (~0.51–0.54) on size-matched large real photos.
 
 **Can a detector spot AI-generated images without any training? This project rebuilds one
 such detector from an ICLR 2025 paper, tests what the paper claims about it, and compares it
@@ -58,30 +61,32 @@ Tiny-GenImage validation split: 7 generators (it has no SD1.4), 250 fakes per ge
 **On this benchmark, the paper's detector works, but not for the reason the paper gives.**
 
 The detector relies on Stable Diffusion's *UNet*, the network that predicts the noise in an
-image. The paper says the learned predictions carry the signal. On a 420-image test subset
-(`sub30`, raw files, s = 8, empty caption), we replaced the UNet with null versions that know
-nothing about natural images:
+image. The paper says the learned predictions carry the signal. Across the **full 3,750-image
+Tiny-GenImage test set** under `jpeg96` format control (`s = 8`, empty caption, shared noise,
+all `+1` orientation on `dev`), we replaced the UNet with null versions that know nothing about
+natural images across **two independent backbones** (`results/crown_jewel/crown_jewel_summary.csv`):
 
-- a **zero UNet** that always outputs zero: AUC **0.796** [0.75, 0.84] vs **0.764** [0.72, 0.81]
-  for the real UNet (+0.033 [0.006, 0.056]);
-- an **echo UNet** that returns the injected noise: AUC **0.776** [0.73, 0.82]
-  (+0.012 [−0.002, 0.026], matching the real UNet);
-- a **random-init UNet** with untrained weights (one seed, raw files): AUC **0.830** [0.79, 0.87]
-  (+0.066 [0.039, 0.094] over the real UNet, with gains coming mostly from ADM and Midjourney).
+| Backbone | UNet mode | Seed | AUC [95% CI] | Diff vs real [95% CI] |
+|---|---|---:|---:|---:|
+| **SD v1.4** | `real` (pretrained) | 0 | 0.718 [0.701, 0.734] | — |
+| **SD v1.4** | `echo` (returns input noise) | 0 | **0.731** [0.715, 0.747] | **+0.013** [+0.008, +0.018] |
+| **SD v1.4** | `zero` (all zeros) | 0 | **0.762** [0.746, 0.776] | **+0.044** [+0.035, +0.053] |
+| **SD v1.4** | `random_init` (3 seeds) | 0 / 1 / 2 | **0.774 ± 0.003** (`0.777, 0.772, 0.774`) | **+0.057** (`+0.060, +0.054, +0.056`) |
+| **SD 2.0-base** | `real` (pretrained) | 0 | 0.723 [0.707, 0.739] | — |
+| **SD 2.0-base** | `zero` (all zeros) | 0 | **0.777** [0.761, 0.791] | **+0.053** [+0.046, +0.062] |
+| **SD 2.0-base** | `random_init` | 0 | **0.780** [0.765, 0.794] | **+0.056** [+0.045, +0.067] |
 
-Why? With the zero UNet, the paper's formula reduces (up to a small noise term from κ, SD 0.003;
-D SD 0) to a single number: how similar the image looks to one fixed image in CLIP space. That
-fixed image is what Stable Diffusion's VAE decoder outputs for an all-zero latent,
-`cos(CLIP(x), CLIP(VAE.decode(0)))`. This single similarity explains **r² = 0.76** of the
-variance of the real detector's **scores** across images (this is score variance explained, not
-a share of detection ability).
+Why? Because the implementation decodes tiny-timestep noise predictions through the VAE into
+CLIP and weights the `bias` term by √512 (~92% of the score), the zero-UNet formula collapses
+(zero-UNet `D` SD 0.0002, `κ` SD 0.00002) to a single fixed-anchor similarity:
+`cos(CLIP(x), CLIP(VAE.decode(0)))`. Directly computing `e0 = CLIP(VAE.decode(0))` on GPU
+(`results/crown_jewel/stage2_direct_anchor.csv`, `n = 3,750`) reproduces the zero-UNet bias at
+**r = 0.9999**, reaches AUC **0.773** (`raw`), **0.763** (`jpeg96`), and **0.781**
+(`jpeg96_res256`) — while random CLIP unit vectors sit near chance (~0.50) — and explains
+**r² = 0.784** of the real SD v1.4 detector's score variance across all 3,750 `jpeg96` test
+images (`results/crown_jewel/stage2_mechanism_jpeg96_full.json`).
 
-The zero-UNet result survives format control: recovering `e0 = CLIP(VAE.decode(0))` from stored
-scores (held-out correlation 0.9997) gives AUC **0.773** vs **0.735** for the real UNet on the
-420-image test set at `jpeg96` (+0.038 [0.013, 0.063]), **0.785** vs **0.743** at
-`jpeg96_res256` (+0.042 [0.017, 0.066]), and **0.763** [0.748, 0.777] across all 3,750 test
-images at `jpeg96`. Multi-seed random-init UNet under `jpeg96` is queued in
-`notebooks/colab_audit_followups.ipynb`.
+![crown jewel null-UNet and direct anchor](results/crown_jewel/F_crown_jewel.png)
 
 **Holdout (2024–26 OpenFake generators): manifold inverts, and size confounds pooled AUCs.**
 On the 10-generator OpenFake holdout (991 reals, 994 fakes), the manifold detector **inverts**
@@ -114,7 +119,7 @@ all OpenFake reals), largely due to the 512-px centre crop before CLIP preproces
 | C1 | Per-generator AUCs (Table 3; mean ≈ 0.80 on these 7 generators) | **0.739** [0.72, 0.75] on Tiny-GenImage (n = 3,750). Generator rank order is weakly aligned (Spearman 0.75, n = 7, p = 0.052); note the paper's GLIDE rows may come from a different split | partly |
 | C2 | Beats other training-free detectors such as RIGID | RIGID-large gets **0.851** [0.84, 0.86] raw (+0.112 [0.094, 0.130]) and **0.833** at `jpeg96`. Caveat: we did not run a code-parity check against official RIGID (our per-generator RIGID ranks correlate at Spearman −0.79 with the paper) | refuted here |
 | C3 | Number of random samples barely matters (4 vs 64) | On 210 test images (`sub15`): 4 samples 0.792, 32 samples 0.791; single-direction noise is only ~2% of between-image variance, so `s` barely moves AUC (wide CIs ~±0.06) | confirmed (low power) |
-| C4 | Signal comes from what the UNet learned | On 420 test images, zero UNet (0.796) and random-init UNet (0.830, 1 raw seed) beat the real UNet (0.764); zero UNet also beats real under `jpeg96` (0.773 vs 0.735) | refuted here |
+| C4 | Signal comes from what the UNet learned | Across all 3,750 `jpeg96` test images and two backbones (SD v1.4 & SD 2.0-base), `zero` (0.762 / 0.777), `echo` (0.731), and multi-seed `random_init` (0.774 ± 0.003 / 0.780) all beat the real UNet (0.718 / 0.723), and direct `CLIP(VAE.decode(0))` gets 0.763 (`r² = 0.784`) | **refuted here** |
 | C5 | Survives JPEG compression and blur | On 420 test images (`jpeg96` base), worst drop is 0.024 (JPEG 50), vs 0.066 for RIGID at JPEG 75; CIs are ~±0.05 | confirmed (low power) |
 | C6 | Combining it with a few labelled examples helps | Raw `probe-all8-1k` gets **0.944** (0.9435). Logistic fusion gets **0.944** (+0.0006 [−0.0003, 0.0015], no gain). RF fusion gets **0.934** (−0.009 vs raw probe). Protocol also used ~3,000 fusion labels vs 1,000 in the paper | **refuted here** |
 
@@ -180,14 +185,9 @@ that openly.
 
 ### Limits
 
-- Tiny-GenImage only (7 generators, no SD1.4).
-- Ablations (`sub30`) use **420 test images**, Monte Carlo (`sub15`) uses **210**, and
-  orthogonal (`sub8`) uses **112**, so their CIs are wider (~±0.05 to ±0.07).
-- `random_init` UNet was run with 1 seed on raw files only; full-test-set (n = 3,750)
-  multi-seed `jpeg96` runs, direct `VAE.decode(0)` anchor checks, and a second SD 2.0-base
-  backbone are staged in `notebooks/colab_audit_followups.ipynb`.
+- Tiny-GenImage only (7 generators, no SD1.4) for the main benchmark, plus OpenFake (10 newer 2024–26 generators) for holdout.
+- Secondary ablations (`sub30` raw/LLaVA/perturbation) use **420 test images**, Monte Carlo (`sub15`) uses **210**, and orthogonal (`sub8`) uses **112**; the core null-UNet, direct-anchor, and SD 2.0-base results all use the **full 3,750-image test set** under `jpeg96`.
 - The main run uses one shared set of random directions across images.
-- Stable Diffusion 2 swap was planned but not run (compute budget).
 
 ## The three detectors
 

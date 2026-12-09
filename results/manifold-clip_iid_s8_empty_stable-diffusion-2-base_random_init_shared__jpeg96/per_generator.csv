@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real,orientation,orientation_source
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,ALL,0.779846,0.7656303428571428,0.7934424999999999,0.779846,0.32342857142857145,0.3022714285714286,0.3457142857142857,0.0455,1750,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,ADM,0.7091259999999999,0.67372375,0.742965,0.7091259999999999,0.2,0.152,0.252,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,BigGAN,0.815128,0.78272805,0.8454077999999999,0.815128,0.48,0.416,0.54,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,GLIDE,0.8692099999999999,0.84116835,0.8940467999999999,0.8692099999999999,0.528,0.464,0.592,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,Midjourney,0.718292,0.6845526,0.7507863,0.718292,0.172,0.128,0.22,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,SD15,0.7601960000000001,0.7274680499999999,0.7914708500000001,0.7601960000000001,0.252,0.2,0.308,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,VQDM,0.82218,0.79531245,0.8480627,0.82218,0.356,0.2999,0.416,,250,2000,1,dev
+manifold-clip_iid_s8_empty_stable-diffusion-2-base_random_init_shared__jpeg96,Wukong,0.76479,0.73317445,0.7921537999999999,0.76479,0.276,0.22,0.332,,250,2000,1,dev
