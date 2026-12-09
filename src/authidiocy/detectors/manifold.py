@@ -242,12 +242,51 @@ class ManifoldCriterion:
         return out
 
     @torch.no_grad()
+    def _decode_and_clip(self, lat: torch.Tensor) -> torch.Tensor:
+        """Fused GPU VAE-decode -> uint8-quantize -> bicubic 224x224 -> CLIP embed (zero CPU stall)."""
+        if not hasattr(self.clip, "parameters") or not hasattr(self.clip_proc, "image_mean"):
+            return self._clip(self._decode_uint8(lat))
+        img_sz = getattr(getattr(self.clip, "config", None), "image_size", None)
+        if img_sz is not None:
+            h = w = int(img_sz)
+        else:
+            size = getattr(self.clip_proc, "crop_size", None)
+            if isinstance(size, dict):
+                h, w = int(size.get("height", 224)), int(size.get("width", 224))
+            else:
+                h = w = 224
+        mean = torch.tensor(self.clip_proc.image_mean, device=self.device, dtype=torch.float32).view(1, 3, 1, 1)
+        std = torch.tensor(self.clip_proc.image_std, device=self.device, dtype=torch.float32).view(1, 3, 1, 1)
+        out = []
+        db = max(1, int(self.decode_batch))
+        use_amp = self.device.startswith("cuda")
+        for i in range(0, lat.shape[0], db):
+            x = self.vae.decode(lat[i : i + db].to(self.dtype), return_dict=False)[0]
+            x = official_resize(x, self.resolution)
+            x = ((x / 2 + 0.5).clamp(0, 1) * 255).round() / 255.0
+            x = F.interpolate(x.float(), size=(h, w), mode="bicubic", align_corners=False, antialias=True).clamp(0, 1)
+            px = (x - mean) / std
+            if use_amp:
+                with torch.amp.autocast("cuda", dtype=self.dtype):
+                    emb = self.clip(pixel_values=px).image_embeds.float()
+            else:
+                emb = self.clip(pixel_values=px).image_embeds.float()
+            out.append(emb)
+        return torch.cat(out, 0)
+
+    @torch.no_grad()
     def _clip(self, images) -> torch.Tensor:
         out = []
         cb = max(16, int(self.decode_batch) * 4)
+        use_amp = self.device.startswith("cuda")
         for i in range(0, len(images), cb):
             inp = self.clip_proc(images=images[i : i + cb], return_tensors="pt").to(self.device)
-            out.append(self.clip(**inp).image_embeds.float())
+            if use_amp:
+                with torch.amp.autocast("cuda", dtype=self.dtype):
+                    emb = self.clip(**inp).image_embeds.float()
+            else:
+                emb = self.clip(**inp).image_embeds.float()
+            out.append(emb)
         return torch.cat(out, 0)
 
     def _cached_text(self, cap: str) -> torch.Tensor:
@@ -421,11 +460,11 @@ class ManifoldCriterion:
         eps_all = torch.cat(eps_chunks, dim=0)  # (B*s, C, h, w)
 
         c0 = self._clip([im.convert("RGB") for im in images])  # (B, D)
-        e_all = self._clip(self._decode_uint8(eps_all / sf)).view(B, self.s, -1)  # (B, s, D)
+        e_all = self._decode_and_clip(eps_all / sf).view(B, self.s, -1)  # (B, s, D)
         if v_shared is not None:
             v_all = v_shared.unsqueeze(0).expand(B, -1, -1)
         else:
-            v_all = self._clip(self._decode_uint8(u_all)).view(B, self.s, -1)
+            v_all = self._decode_and_clip(u_all).view(B, self.s, -1)
 
         bias = F.cosine_similarity(c0.unsqueeze(1), e_all, dim=2, eps=1e-6)  # (B, s)
         kappa = F.cosine_similarity(e_all, v_all, dim=2, eps=1e-6)  # (B, s)
