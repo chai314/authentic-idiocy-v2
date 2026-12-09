@@ -1,0 +1,10 @@
+{
+ "regime": "jpeg96",
+ "n_test": 3750,
+ "corr_zeroBias_vs_direct_cos_e0": 0.9998656719136026,
+ "corr_realC_vs_direct_cos_e0": 0.8856245149237852,
+ "r2_realC_explained_by_direct_cos_e0": 0.7843307814339899,
+ "corr_realBias_vs_direct_cos_e0": 0.8993514441791406,
+ "zero_unet_D_std": 0.00019266259914729744,
+ "zero_unet_kappa_std": 2.1282095985952765e-05
+}
