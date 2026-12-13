@@ -1,0 +1,5 @@
+detector,n_splits,baseline_fpr_large_reals,mondrian_conformal_fpr_large_reals,mondrian_conformal_fpr_all_reals,baseline_auc_large_reals,residualized_auc_large_reals,delta_auc_large_reals
+probe-all8 (jpeg96),50,0.8962,0.0432,0.0479,0.5113,0.5655,0.0543
+RIGID-Large (raw),50,0.3468,0.0527,0.0458,0.537,0.6287,0.0917
+RIGID-Base (jpeg96),50,0.3235,0.0518,0.0455,0.5271,0.6248,0.0978
+Manifold-Bias (raw),50,0.0715,0.0412,0.0432,0.4024,0.321,-0.0814

@@ -206,6 +206,24 @@ directions are fixed on `dev` (never `test`). Note that the 5% Tiny-GenImage cal
 **not** transfer to large real photos (≥1024 px), where `probe-all8` flags 90% of reals; the
 demo app warns on large images until a resize-first probe is trained and recalibrated.
 
+## Generalizing Beyond One Paper: Theory & Null-Operator Audit Suite
+
+To turn this single-paper refutation into a general framework for the entire class of training-free diffusion and reconstruction detectors (**"Sanity Checks for Training-Free Diffusion Detectors"**), this repository now includes:
+
+1. **Complete, Assumption-Explicit Mathematical Theory ([`docs/THEORY.md`](docs/THEORY.md) & [`scripts/verify_theory.py`](scripts/verify_theory.py)):**
+   - **Lemma 1.1, Prop. 1.2 & Theorem 1 (Blank-Anchor Collapse & Off-Manifold Sign Reversal):** Proves non-homogeneity ($\Phi(0) = e_0 \neq 0$) breaks Green's identity, proves off-manifold restoring forces invert **all 6/6** UNet term increments across SD v1.4 & SD 2.0-base ($\mathrm{AUC} \in [0.393, 0.426]$), and predicts the real-world AUROC degradation to within **0.0038** (`-0.0400` vs `-0.0438` on SD v1.4) and **0.0017** (`-0.0518` vs `-0.0534` on SD 2.0-base) across all 3,750 photographs.
+   - **Theorems 2A & 2B (Distribution-Free Nonlinear & Hanson–Wright Spectral Inversion):** Proves distribution-free nonlinear $\varepsilon$-tube and Cantelli direction-inversion bounds (zero linearity or Gaussianity assumed) plus sub-Gaussian Hanson–Wright exponential tail collapse across eras.
+   - **Lemma 3.1 & Theorem 3 (Exact Finite-Radius Ball-Averaged Score Geometry & Typical-Set Obstruction):** Proves via Gauss–Green that our dimension-normalized **Spherical Antithetic Hutchinson-Laplacian** is **strictly unbiased at every finite radius $\rho > 0$** (including the exact in-distribution DDPM training shell $\rho = \sigma_t$, zero truncation error!) while cutting variance from $O(\rho^{-2})$ to the exact closed-form constant $\frac{2}{s d(d+2)\sigma_t^2}\|J_\epsilon^{\mathrm{sym}} - \frac{\mathrm{tr}\,J_\epsilon}{d}I_d\|_F^2$ (`36,419×` reduction at $\rho=0.01$; `7.8×` below Gaussian Hutchinson), and proves the **Typical-Set Obstruction** for exact diffusion ELBOs.
+   - **Theorem 4 (Minimax Optimality of Real-Only Null-Residualization $S_\perp$):** Proves one-class identifiability from real calibration photos alone (unlike biased unsupervised test-mixture whitening) and proves $S_\perp^*$ is the **unique minimax-optimal shift-invariant linear score** under adversarial generator-era confounder shifts, with $O(\sqrt{p/n_{\mathrm{cal}}})$ finite-sample concentration.
+2. **Leak-Free, Selection-Bias-Free 4-Axis Audit Framework ([`src/authidiocy/audit.py`](src/authidiocy/audit.py) & [`scripts/run_audit_scorecard.py`](scripts/run_audit_scorecard.py)):**
+   Enforces strict `calib` / `dev` / `test` disjointness (with 5-fold cross-fitted fallback), `dev`-selected null comparisons (zero post-hoc max-over-$K$ selection bias), and **Holm–Bonferroni** step-down adjusted $p$-values ($p_{\mathrm{Holm}} = 3.7 \times 10^{-31}$ on SD v1.4; $6.7 \times 10^{-39}$ on SD 2.0-base). Full scorecard: [`results/audit_scorecard/audit_scorecard.md`](results/audit_scorecard/audit_scorecard.md).
+3. **Multi-Detector Null-Operator Suite & Colab A100 Notebook:**
+   - [`src/authidiocy/detectors/aeroblade.py`](src/authidiocy/detectors/aeroblade.py): AEROBLADE (CVPR 2024) & DID (2026) vs `random_init_vae`, `gaussian_blur`, `bicubic_8x`, `jpeg_roundtrip`.
+   - [`src/authidiocy/detectors/dire_step.py`](src/authidiocy/detectors/dire_step.py): Single-step DIRE / LaRE² reconstruction vs `vae_only`, `zero`, `random_init` UNet.
+   - [`src/authidiocy/detectors/exact_score.py`](src/authidiocy/detectors/exact_score.py): Exact Latent Antithetic Hutchinson-Laplacian & multi-scale DSM/ELBO vs `zero`, `random_init` UNet.
+   - [`notebooks/colab_sanity_checks_suite.ipynb`](notebooks/colab_sanity_checks_suite.ipynb): One-click Colab A100/L4 notebook with GitHub auto-checkpointing to populate the remaining GPU rows of the audit scorecard.
+   - [`paper/ICLR_SUBMISSION_DRAFT.md`](paper/ICLR_SUBMISSION_DRAFT.md): Full paper outline and draft.
+
 ## Reproduce
 
 **Rebuild all tables and figures from the stored scores (CPU only, a few minutes):**
@@ -213,6 +231,8 @@ demo app warns on large images until a resize-first probe is trained and recalib
 ```bash
 bash scripts/reproduce_tables.sh
 python scripts/check_results.py
+python scripts/verify_theory.py
+python scripts/run_audit_scorecard.py
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the unit tests and this rebuild on every

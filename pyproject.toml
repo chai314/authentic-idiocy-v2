@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "authidiocy"
 version = "2.0.0a2"
-description = "Reproducing and stress-testing Brokman et al. (ICLR 2025): zero-shot vs trained AI-image detection"
+description = "Sanity Checks for Training-Free Diffusion Detectors: null-operator auditing, spectral confounding theory, and exact score geometry"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
@@ -25,7 +25,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11"]
+gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11", "lpips"]
 app = ["gradio>=4.44"]
 dev = ["pytest", "ruff"]
 

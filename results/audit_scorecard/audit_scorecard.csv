@@ -1,0 +1,5 @@
+detector,paper,grade,auc_main,best_null,auc_best_null,delta_mech_dev_sel,p_holm,r2_null,auc_resid,auc_resid_dev_oriented,axis1_mech,auc_holdout_matched,delta_size,axis2_prov,era_inversion,axis3_dir,ood_fpr_large,axis4_calib
+Manifold-Bias (SD v1.4),"Brokman et al., ICLR 2025",F,0.718,random_init_s2,0.774,-0.056,3.72e-31,0.933,0.406,0.594,FAIL,0.401,,FAIL,True,FAIL,0.076,PASS
+Manifold-Bias (SD 2.0-base),"Brokman et al., ICLR 2025",D,0.723,zero,0.777,-0.053,6.73e-39,0.834,0.353,0.647,FAIL,,,NA,False,PASS,,NA
+RIGID (DINOv2-Large),"He et al., 2024",D,0.833,none,,,,,,,NA,0.536,,FAIL,False,PASS,0.35,FAIL
+"CLIP Probe (trained, all-7)",Ojha et al. / Ours,D,0.978,none,,,,,,,NA,0.511,,FAIL,False,PASS,0.9,FAIL
