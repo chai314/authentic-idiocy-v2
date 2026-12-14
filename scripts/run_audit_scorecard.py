@@ -582,16 +582,18 @@ def main() -> None:
         if c_lat:
             cards.append(c_lat)
 
-    exact_real = f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96{stag}"
-    if _store_exists(exact_real):
+    for exact_s in (8, 4, 2):
+        exact_real = f"exactscore-laplacian_anti_t0.01-0.05-0.2_s{exact_s}_real__jpeg96{stag}"
+        if not _store_exists(exact_real):
+            continue
         c_lap = _audit_suite_family(
-            detector_name="ExactScore Laplacian (Thm 3)",
+            detector_name=f"ExactScore Laplacian (Thm 3, s={exact_s})",
             paper_ref="Ours (Theorem 3)",
             claimed_mechanism="Exact latent spherical antithetic Hutchinson-Laplacian",
             real_key=exact_real,
             null_keys={
-                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_zero__jpeg96{stag}",
-                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96{stag}",
+                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s{exact_s}_zero__jpeg96{stag}",
+                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s{exact_s}_random_init__jpeg96{stag}",
             },
             holdout_key=f"{exact_real}__holdout",
             orient_on_dev=True,
@@ -599,13 +601,13 @@ def main() -> None:
         if c_lap:
             cards.append(c_lap)
         c_elbo = _audit_suite_family(
-            detector_name="ExactScore DSM/ELBO (Thm 3)",
+            detector_name=f"ExactScore DSM/ELBO (Thm 3, s={exact_s})",
             paper_ref="Ours (Theorem 3)",
             claimed_mechanism="Exact multi-scale latent denoising score-matching residual",
             real_key=exact_real,
             null_keys={
-                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_zero__jpeg96{stag}",
-                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96{stag}",
+                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s{exact_s}_zero__jpeg96{stag}",
+                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s{exact_s}_random_init__jpeg96{stag}",
             },
             col="elbo_dsm_mean",
             negate=True,
@@ -614,6 +616,7 @@ def main() -> None:
         )
         if c_elbo:
             cards.append(c_elbo)
+        break
 
     save_audit_cards(cards, OUT)
     print(cards_to_markdown(cards))
