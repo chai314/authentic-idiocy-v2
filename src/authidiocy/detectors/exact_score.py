@@ -186,8 +186,15 @@ class ExactScoreDetector:
 
                     zp = mu + rho * u
                     zm = mu - rho * u
-                    ep = self._predict_eps(zp, t_vec, txt, u)
-                    em = self._predict_eps(zm, t_vec, txt, -u)
+                    if self.unet_mode in ("zero", "echo"):
+                        ep = self._predict_eps(zp, t_vec, txt, u)
+                        em = self._predict_eps(zm, t_vec, txt, -u)
+                    else:
+                        z_both = torch.cat([zp, zm], dim=0)
+                        t_both = torch.cat([t_vec, t_vec], dim=0)
+                        txt_both = torch.cat([txt, txt], dim=0)
+                        e_both = self.unet(z_both, t_both, encoder_hidden_states=txt_both).sample
+                        ep, em = e_both.chunk(2, dim=0)
 
                     u32, ep32, em32 = u.float(), ep.float(), em.float()
                     # Antithetic Hutchinson-Laplacian per dimension (Theorem 3a: exact ball-averaged
