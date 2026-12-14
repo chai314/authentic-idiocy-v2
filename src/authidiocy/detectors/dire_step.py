@@ -123,11 +123,12 @@ class DiffusionReconDetector:
         for img in images:
             im = img.convert("RGB")
             w, h = im.size
-            sc = r / min(h, w)
-            nh, nw = max(r, round(h * sc)), max(r, round(w * sc))
-            im = im.resize((nw, nh), Image.BICUBIC)
-            top, left = (nh - r) // 2, (nw - r) // 2
-            im = im.crop((left, top, left + r, top + r))
+            if w != r or h != r:
+                sc = r / min(h, w)
+                nh, nw = max(r, round(h * sc)), max(r, round(w * sc))
+                im = im.resize((nw, nh), Image.BICUBIC)
+                top, left = (nh - r) // 2, (nw - r) // 2
+                im = im.crop((left, top, left + r, top + r))
             arr = np.asarray(im, dtype=np.float32)
             t = torch.from_numpy(arr).permute(2, 0, 1)
             xs.append(2.0 * (t / 255.0) - 1.0)
@@ -145,7 +146,7 @@ class DiffusionReconDetector:
         abar = float(self.scheduler.alphas_cumprod[t_idx])
         sa, sb = math.sqrt(abar), math.sqrt(1.0 - abar)
 
-        gen = torch.Generator(device="cpu").manual_seed(seed)
+        gen = torch.Generator(device=self.device).manual_seed(seed)
         lat_errs, pix_errs = [], []
 
         for i in range(0, len(images), self.batch):
@@ -166,8 +167,8 @@ class DiffusionReconDetector:
                 txt = self._empty_text.expand(bsz, -1, -1)
                 t_vec = torch.full((bsz,), t_idx, device=self.device, dtype=torch.long)
                 for _ in range(self.s):
-                    eps = torch.randn(z0.shape, generator=gen, dtype=torch.float32).to(
-                        self.device, self.dtype
+                    eps = torch.randn(z0.shape, generator=gen, device=self.device, dtype=torch.float32).to(
+                        self.dtype
                     )
                     zt = sa * z0 + sb * eps
                     if self.unet_mode == "zero":

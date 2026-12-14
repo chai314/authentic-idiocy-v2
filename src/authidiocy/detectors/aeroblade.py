@@ -171,7 +171,7 @@ class AeroBladeDetector:
         for img in images:
             im = img.convert("RGB")
             w, h = im.size
-            if r is not None:
+            if r is not None and (w != r or h != r):
                 sc = r / min(h, w)
                 nh, nw = max(r, round(h * sc)), max(r, round(w * sc))
                 im = im.resize((nw, nh), Image.BICUBIC)
