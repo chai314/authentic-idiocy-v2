@@ -5,3 +5,9 @@
 | RIGID (DINOv2-Large) | He et al., 2024 | **D** | 0.833 | — | — | — | — | — | 0.536 | 35.0% | N/F/P/F |
 | RIGID (DINOv2-Base) | He et al., 2024 | **D** | 0.772 | — | — | — | — | — | 0.522 | 33.2% | N/F/P/F |
 | CLIP Probe (trained, all-7) | Ojha et al. / Ours | **D** | 0.978 | — | — | — | — | — | 0.511 | 90.0% | N/F/P/F |
+| AEROBLADE (SD1.4 VAE, o=1) | Ricker et al., CVPR 2024 | **A** | 0.904 | jpeg_roundtrip (0.722) | +0.182 | 2.0e-181 | 0.462 | 0.781 / 0.781 | 0.622 | 6.3% | P/P/P/P |
+| DID (SD1.4 VAE, o=2) | DID, 2026 | **A** | 0.913 | jpeg_roundtrip (0.722) | +0.191 | 0.0e+00 | 0.304 | 0.809 / 0.809 | 0.655 | 6.0% | P/P/P/P |
+| DIRE-Step (Pixel, t=0.05) | Wang et al. / LaRE² family | **F** | 0.715 | vae_only (0.795) | -0.080 | 2.5e-193 | 0.976 | 0.222 / 0.778 | 0.502 | 12.8% | F/F/F/P |
+| LaRE²-Step (Latent, t=0.05) | Luo et al., CVPR 2024 family | **C** | 0.564 | zero (0.507) | +0.057 | 1.6e-14 | 0.083 | 0.549 / 0.549 | 0.729 | 4.8% | P/P/F/P |
+| ExactScore Laplacian (Thm 3, s=8) | Ours (Theorem 3) | **C** | 0.553 | random_init (0.518) | +0.035 | 1.3e-08 | 0.002 | 0.556 / 0.556 | 0.719 | 5.4% | P/P/F/P |
+| ExactScore DSM/ELBO (Thm 3, s=8) | Ours (Theorem 3) | **C** | 0.576 | zero (0.500) | +0.076 | 5.2e-21 | 0.109 | 0.556 / 0.556 | 0.710 | 6.3% | P/P/F/P |

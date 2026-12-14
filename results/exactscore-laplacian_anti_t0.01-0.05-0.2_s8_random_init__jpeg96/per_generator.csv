@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real,orientation,orientation_source
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,ALL,0.5184597142857144,0.5012441285714286,0.5357374428571429,0.5184597142857144,0.08628571428571429,0.07257142857142856,0.09885714285714285,0.0425,1750,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,ADM,0.45160599999999995,0.41177675,0.48980395,0.548394,0.06,0.032,0.092,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,BigGAN,0.642618,0.6042103999999999,0.6869467499999999,0.642618,0.196,0.1519,0.244,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,GLIDE,0.537694,0.49674805,0.5795064,0.537694,0.144,0.104,0.184,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,Midjourney,0.440832,0.4032568,0.48396124999999995,0.559168,0.056,0.032,0.084,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,SD15,0.518868,0.48472234999999997,0.55306255,0.518868,0.016,0.004,0.032,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,VQDM,0.539058,0.49420535,0.5816396500000001,0.539058,0.12,0.084,0.164,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96,Wukong,0.498542,0.46596625,0.53185735,0.501458,0.012,0.0,0.028,,250,2000,1,method

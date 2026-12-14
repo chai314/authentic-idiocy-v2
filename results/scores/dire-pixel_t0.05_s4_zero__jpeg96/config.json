@@ -1,0 +1,10 @@
+{
+ "model_id": "CompVis/stable-diffusion-v1-4",
+ "regime": "jpeg96",
+ "resolution": 512,
+ "s": 4,
+ "space": "pixel",
+ "time_frac": 0.05,
+ "unet_mode": "zero",
+ "unet_seed": 0
+}

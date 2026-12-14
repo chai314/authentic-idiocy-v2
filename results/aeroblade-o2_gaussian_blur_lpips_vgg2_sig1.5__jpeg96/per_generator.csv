@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real,orientation,orientation_source
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,ALL,0.7266788571428571,0.7072472571428572,0.7440628071428571,0.7266788571428571,0.452,0.42857142857142855,0.4743,0.057,1750,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,ADM,0.935034,0.9240105,0.9455508999999999,0.935034,0.592,0.524,0.652,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,BigGAN,0.9907720000000001,0.9867276500000001,0.99439835,0.9907720000000001,1.0,1.0,1.0,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,GLIDE,0.987824,0.98347945,0.9919184,0.987824,0.996,0.988,1.0,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,Midjourney,0.563002,0.51526765,0.6082998,0.563002,0.204,0.156,0.256,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,SD15,0.363796,0.32517445,0.4032109,0.636204,0.0,0.0,0.0,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,VQDM,0.905836,0.89175685,0.9189984999999999,0.905836,0.372,0.312,0.432,,250,2000,1,method
+aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96,Wukong,0.340488,0.30574785000000004,0.3767731,0.659512,0.0,0.0,0.0,,250,2000,1,method

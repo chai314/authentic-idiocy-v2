@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real,orientation,orientation_source
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,ALL,0.4506091428571428,0.4325218928571429,0.4699034071428571,0.5493908571428572,0.044,0.03485714285714286,0.05315714285714285,0.062,1750,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,ADM,0.491236,0.45938925,0.5244084,0.508764,0.024,0.008,0.044,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,BigGAN,0.433486,0.4021113,0.4658521,0.566514,0.028,0.008,0.04809999999999991,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,GLIDE,0.46867800000000004,0.44188069999999996,0.4982589,0.531322,0.012,0.0,0.028,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,Midjourney,0.41960600000000003,0.3830269,0.4540985,0.580394,0.036,0.016,0.06,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,SD15,0.383818,0.34810800000000003,0.42354875000000003,0.616182,0.052,0.028,0.08,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,VQDM,0.47541,0.44038595,0.5130271,0.52459,0.064,0.036,0.096,,250,2000,1,method
+aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96,Wukong,0.48203,0.44052225,0.5195898,0.51797,0.092,0.056,0.1280999999999999,,250,2000,1,method

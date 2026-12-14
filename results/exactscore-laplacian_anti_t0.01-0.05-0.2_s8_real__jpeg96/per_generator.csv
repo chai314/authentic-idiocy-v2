@@ -1,0 +1,9 @@
+key,generator,auc,lo,hi,auc_oracle,tpr_at_5fpr,tpr_lo,tpr_hi,fpr_test_reals,n_fake,n_real,orientation,orientation_source
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,ALL,0.5532302857142857,0.5344105785714286,0.5705497571428572,0.5532302857142857,0.132,0.11657142857142858,0.148,0.058,1750,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,ADM,0.531874,0.49196890000000004,0.57118855,0.531874,0.092,0.06,0.128,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,BigGAN,0.40830200000000005,0.3743842,0.4450792,0.591698,0.028,0.011900000000000006,0.052,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,GLIDE,0.774348,0.7441164,0.80209395,0.774348,0.32,0.264,0.38,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,Midjourney,0.666556,0.6333366,0.70317615,0.666556,0.216,0.168,0.272,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,SD15,0.531478,0.49148349999999996,0.57163515,0.531478,0.076,0.048,0.108,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,VQDM,0.335044,0.301831,0.36877424999999997,0.664956,0.024,0.008,0.044,,250,2000,1,method
+exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96,Wukong,0.62501,0.5866079,0.6604105499999999,0.62501,0.168,0.124,0.212,,250,2000,1,method
