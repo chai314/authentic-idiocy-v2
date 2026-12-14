@@ -36,6 +36,31 @@ def build_detector(a):
         from authidiocy.detectors.trained import TrainedDetector
 
         return TrainedDetector(a.weights)
+    if a.detector == "aeroblade":
+        from authidiocy.detectors.aeroblade import AeroBladeDetector
+
+        return AeroBladeDetector(
+            model_id=a.model_id, op_mode=a.op_mode, metric=a.metric, order=a.order,
+            resolution=a.resolution, blur_sigma=a.blur_sigma, downup_factor=a.downup_factor,
+            jpeg_quality=a.jpeg_quality, vae_seed=a.vae_seed, batch=a.batch,
+        )
+    if a.detector == "dire_step":
+        from authidiocy.detectors.dire_step import DiffusionReconDetector
+
+        return DiffusionReconDetector(
+            model_id=a.model_id, unet_mode=a.unet_mode, space=a.dire_space,
+            time_frac=a.time_frac, s=a.s, resolution=a.resolution,
+            unet_seed=a.unet_seed, batch=a.batch,
+        )
+    if a.detector == "exact_score":
+        from authidiocy.detectors.exact_score import ExactScoreDetector
+
+        tfs = tuple(float(x) for x in a.time_fracs.split(","))
+        return ExactScoreDetector(
+            model_id=a.model_id, unet_mode=a.unet_mode, score_head=a.score_head,
+            time_fracs=tfs, s=a.s, rho_scale=a.rho_scale, resolution=a.resolution,
+            unet_seed=a.unet_seed, batch=a.batch,
+        )
     from authidiocy.detectors.manifold import ManifoldCriterion
 
     return ManifoldCriterion(model_id=a.model_id, space=a.space, s=a.s, sampler=a.sampler, caption=a.caption,
@@ -57,7 +82,9 @@ def store_key(det, a) -> str:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--detector", choices=["rigid", "manifold", "trained"], required=True)
+    p.add_argument("--detector",
+                   choices=["rigid", "manifold", "trained", "aeroblade", "dire_step", "exact_score"],
+                   required=True)
     p.add_argument("--manifest", default=str(ROOT / "manifests" / "main.csv"))
     p.add_argument("--sets", default="calib,dev,test")
     p.add_argument("--per-gen", type=int, default=None, help="fakes per generator per set")
@@ -69,12 +96,26 @@ def main():
     p.add_argument("--model-id", default="CompVis/stable-diffusion-v1-4")
     p.add_argument("--store", default=str(ROOT / "results" / "scores"))
     p.add_argument("--flush-every", type=int, default=250)  # fewer files: see CLAUDE.local.md
+    p.add_argument("--resolution", type=int, default=512)
     # rigid
     p.add_argument("--rigid-model", default=None)
     p.add_argument("--lam", type=float, default=0.05)
     p.add_argument("--n-noise", type=int, default=4)
     # trained
     p.add_argument("--weights", default=str(ROOT / "weights" / "probe-all8"))
+    # aeroblade / DID
+    p.add_argument("--op-mode", default="real_vae")
+    p.add_argument("--metric", default="lpips_vgg2")
+    p.add_argument("--order", type=int, default=2)
+    p.add_argument("--blur-sigma", type=float, default=1.5)
+    p.add_argument("--downup-factor", type=int, default=8)
+    p.add_argument("--jpeg-quality", type=int, default=75)
+    p.add_argument("--vae-seed", type=int, default=0)
+    # dire_step / exact_score
+    p.add_argument("--dire-space", default="pixel", choices=["latent", "pixel"])
+    p.add_argument("--score-head", default="laplacian_anti")
+    p.add_argument("--time-fracs", default="0.01,0.05,0.20")
+    p.add_argument("--rho-scale", type=float, default=1.0)
     # manifold
     p.add_argument("--space", default="clip", choices=["clip", "latent"])
     p.add_argument("--s", type=int, default=8)
@@ -137,6 +178,19 @@ def main():
                 extra = {}
                 if "captions" in out.extras:
                     extra["caption"] = str(out.extras["captions"][j])
+                for ek, ev in out.extras.items():
+                    if ek in ("terms", "captions"):
+                        continue
+                    arr = ev[j]
+                    if hasattr(arr, "ndim"):
+                        if arr.ndim == 0:
+                            extra[ek] = float(arr)
+                        elif arr.ndim == 1:
+                            extra[f"{ek}_mean"] = float(arr.mean())
+                            for ti, val in enumerate(arr):
+                                extra[f"{ek}_t{ti}"] = float(val)
+                    else:
+                        extra[ek] = float(arr)
                 store.add(x, img_seeds[j], out.score[j], terms, **extra)
             n += len(chunk)
             if n % a.flush_every < bs or idx + 1 == len(chunks):

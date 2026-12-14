@@ -1,11 +1,19 @@
-"""Run the General 4-Axis Null-Operator Audit Suite on all committed score stores (CPU only).
+"""Run the General 4-Axis Null-Operator Audit Suite on all available score stores (CPU only).
 
-Evaluates every detector currently stored in results/scores/ and results/holdout_by_real_size.csv:
+Always evaluates the committed detectors in results/scores/ and results/holdout_by_real_size.csv:
   1. Brokman et al. (ICLR 2025) — SD v1.4 (full n=3,750 jpeg96 vs zero, echo, 3x random_init)
   2. Brokman et al. (ICLR 2025) — SD 2.0-base (full n=3,750 jpeg96 vs zero, random_init)
   3. RIGID-Large (DINOv2 ViT-L/14, lam=0.05)
   4. RIGID-Base (DINOv2 ViT-B/14, lam=0.05)
   5. Trained CLIP Linear Probe (probe-all8, jpeg96)
+
+And automatically discovers and grades any completed Colab GPU suites in results/scores/:
+  6. Suite A1: AEROBLADE (CVPR 2024, order-1 LPIPS-VGG2) vs structure-matched nulls
+  7. Suite A2: DID (2026, order-2 LPIPS-VGG2) vs structure-matched nulls
+  8. Suite B1: DIRE-Step (1-step pixel diffusion recon) vs vae_only / zero / random_init
+  9. Suite B2: LaRE2-Step (1-step latent diffusion recon) vs zero / random_init
+ 10. Suite C1: ExactScore Antithetic Hutchinson-Laplacian (Theorem 3) vs zero / random_init
+ 11. Suite C2: ExactScore Multi-Scale DSM / ELBO (Theorem 3) vs zero / random_init
 
 Outputs:
   - results/audit_scorecard/audit_cards.json
@@ -24,6 +32,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -43,14 +52,91 @@ from authidiocy.store import ScoreStore
 SCORES = ROOT / "results" / "scores"
 OUT = ROOT / "results" / "audit_scorecard"
 
-
 MAIN_MANIFEST = pd.read_csv(ROOT / "manifests" / "main.csv").set_index("id")
+HOLDOUT_PATH = ROOT / "manifests" / "holdout.csv"
+HOLDOUT_MANIFEST = pd.read_csv(HOLDOUT_PATH).set_index("id") if HOLDOUT_PATH.exists() else None
 
 
-def _load_df(run_key: str) -> pd.DataFrame:
-    df = ScoreStore(SCORES, run_key).load(columns=["id", "score"])
+def _store_exists(run_key: str) -> bool:
+    d = SCORES / run_key
+    return d.is_dir() and any(d.glob("part-*.parquet"))
+
+
+def _load_df(run_key: str, col: str = "score", negate: bool = False) -> pd.DataFrame:
+    cols = ["id", col] if col != "score" else ["id", "score"]
+    df = ScoreStore(SCORES, run_key).load(columns=cols)
     df = df.drop_duplicates("id").set_index("id")
+    if col != "score":
+        df = df.rename(columns={col: "score"})
+    if negate:
+        df["score"] = -df["score"]
     return df.join(MAIN_MANIFEST[["set", "label", "generator"]], how="inner")
+
+
+def _load_holdout_df(run_key: str, col: str = "score", negate: bool = False) -> pd.DataFrame | None:
+    if HOLDOUT_MANIFEST is None or not _store_exists(run_key):
+        return None
+    cols = ["id", col] if col != "score" else ["id", "score"]
+    df = ScoreStore(SCORES, run_key).load(columns=cols)
+    df = df.drop_duplicates("id").set_index("id")
+    if col != "score":
+        df = df.rename(columns={col: "score"})
+    if negate:
+        df["score"] = -df["score"]
+    return df.join(HOLDOUT_MANIFEST[["label", "generator", "width", "height"]], how="inner")
+
+
+def _per_gen_from_df(df: pd.DataFrame) -> dict[str, float]:
+    te = df[df["set"] == "test"] if "set" in df.columns else df
+    reals = te[te["label"] == 0]["score"].to_numpy()
+    if len(reals) == 0:
+        return {}
+    out: dict[str, float] = {}
+    for gen, gdf in te[te["label"] == 1].groupby("generator"):
+        fakes = gdf["score"].to_numpy()
+        if len(fakes) == 0:
+            continue
+        y = np.concatenate([np.zeros(len(reals)), np.ones(len(fakes))])
+        s = np.concatenate([reals, fakes])
+        out[str(gen)] = float(roc_auc_score(y, s))
+    return out
+
+
+def _holdout_metrics_from_stores(
+    main_df: pd.DataFrame, hold_df: pd.DataFrame | None, sign: float = 1.0
+) -> tuple[dict[str, float | None], dict[str, float]]:
+    if hold_df is None or len(hold_df) == 0:
+        return {"auc_pooled": None, "auc_large": None, "fpr_pooled": None, "fpr_large": None}, {}
+    h = hold_df.copy()
+    h["score"] = sign * h["score"]
+    y_all = h["label"].to_numpy()
+    s_all = h["score"].to_numpy()
+    auc_pooled = float(roc_auc_score(y_all, s_all)) if len(np.unique(y_all)) == 2 else None
+
+    min_side = np.minimum(h["width"].to_numpy(), h["height"].to_numpy())
+    large_mask = (y_all == 1) | ((y_all == 0) & (min_side >= 1024))
+    auc_large = (
+        float(roc_auc_score(y_all[large_mask], s_all[large_mask]))
+        if len(np.unique(y_all[large_mask])) == 2
+        else None
+    )
+
+    cal_scores = sign * main_df.loc[main_df["set"] == "calib", "score"].to_numpy()
+    if len(cal_scores) > 0:
+        tau = float(np.quantile(cal_scores, 0.95))
+        reals_all = s_all[y_all == 0]
+        reals_lg = s_all[(y_all == 0) & (min_side >= 1024)]
+        fpr_pooled = float(np.mean(reals_all > tau)) if len(reals_all) else None
+        fpr_large = float(np.mean(reals_lg > tau)) if len(reals_lg) else None
+    else:
+        fpr_pooled = fpr_large = None
+
+    return {
+        "auc_pooled": auc_pooled,
+        "auc_large": auc_large,
+        "fpr_pooled": fpr_pooled,
+        "fpr_large": fpr_large,
+    }, _per_gen_from_df(h)
 
 
 def _load_per_gen(run_key: str) -> dict[str, float]:
@@ -79,7 +165,112 @@ def _holdout_stats(hold_df: pd.DataFrame, detector_substr: str) -> dict[str, flo
     }
 
 
+def _audit_suite_family(
+    *,
+    detector_name: str,
+    paper_ref: str,
+    claimed_mechanism: str,
+    real_key: str,
+    null_keys: dict[str, str],
+    col: str = "score",
+    negate: bool = False,
+    holdout_key: str | None = None,
+    orient_on_dev: bool = False,
+) -> AuditCard | None:
+    if not _store_exists(real_key):
+        return None
+    try:
+        real_df = _load_df(real_key, col=col, negate=negate)
+    except Exception:
+        return None
+    if len(real_df) == 0:
+        return None
+
+    null_dfs: dict[str, pd.DataFrame] = {}
+    for nk, rk in null_keys.items():
+        if _store_exists(rk):
+            try:
+                ndf = _load_df(rk, col=col, negate=negate)
+                if len(ndf) > 0:
+                    null_dfs[nk] = ndf
+            except Exception:
+                continue
+
+    ids = real_df.index
+    for nf in null_dfs.values():
+        ids = ids.intersection(nf.index)
+    r_df = real_df.loc[ids]
+    if r_df["set"].eq("test").sum() < 20:
+        return None
+
+    sign = 1.0
+    if orient_on_dev:
+        dev_df = r_df[r_df["set"] == "dev"]
+        if len(dev_df) > 0 and dev_df["label"].nunique() == 2:
+            sign = 1.0 if roc_auc_score(dev_df["label"], dev_df["score"]) >= 0.5 else -1.0
+
+    y = r_df["label"].to_numpy()
+    te = r_df["set"].eq("test").to_numpy()
+    dev = r_df["set"].eq("dev").to_numpy()
+    cal = r_df["set"].eq("calib").to_numpy()
+
+    mech = run_mechanism_audit(
+        y=y,
+        s_real=sign * r_df["score"].to_numpy(),
+        null_scores={k: sign * nf.loc[ids, "score"].to_numpy() for k, nf in null_dfs.items()},
+        cal_mask=cal if cal.sum() >= 20 else None,
+        dev_mask=dev if dev.sum() >= 20 else None,
+        eval_mask=te,
+        n_boot=400,
+    )
+
+    h_df = _load_holdout_df(holdout_key, col=col, negate=negate) if holdout_key else None
+    h_stats, h_per_gen = _holdout_metrics_from_stores(r_df, h_df, sign=sign)
+    prov = run_provenance_audit(
+        auc_jpeg96=mech.auc_real,
+        auc_holdout_pooled=h_stats["auc_pooled"],
+        auc_holdout_size_matched=h_stats["auc_large"],
+    )
+    r_oriented = r_df.copy()
+    r_oriented["score"] = sign * r_oriented["score"]
+    direc = run_direction_audit(
+        per_gen_main=_per_gen_from_df(r_oriented),
+        per_gen_holdout=h_per_gen or None,
+        auc_main=mech.auc_real,
+        auc_holdout_size_matched=prov.auc_holdout_size_matched,
+    )
+    calib = run_calibration_audit(
+        ood_fpr_large_reals=h_stats["fpr_large"],
+        ood_fpr_pooled=h_stats["fpr_pooled"],
+    )
+    if mech.best_null_name and not np.isnan(mech.delta_mech):
+        summary = (
+            f"Main AUC {mech.auc_real:.3f} vs dev-sel null {mech.best_null_name} "
+            f"({mech.best_null_auc:.3f}, Δ_mech={mech.delta_mech:+.3f}, R²={mech.r2_null:.2f})."
+        )
+    else:
+        summary = f"Main AUC {mech.auc_real:.3f} (no paired null stores found)."
+
+    return build_audit_card(
+        detector_name=detector_name,
+        paper_ref=paper_ref,
+        claimed_mechanism=claimed_mechanism,
+        mech=mech,
+        prov=prov,
+        direc=direc,
+        calib=calib,
+        summary=summary,
+    )
+
+
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suite-tag", default="", help="Optional suffix for Suite A/B/C keys, e.g. __sub50")
+    args = ap.parse_args()
+    stag = args.suite_tag
+
     hold_path = ROOT / "results" / "holdout_by_real_size.csv"
     hold_df = pd.read_csv(hold_path) if hold_path.exists() else pd.DataFrame()
 
@@ -184,7 +375,6 @@ def main() -> None:
     # 3. RIGID-Large (DINOv2 ViT-L/14, lam=0.05)
     rig_l = _load_df("rigid-dinov2-large_lam0.05__jpeg96")
     dev_l = rig_l[rig_l["set"] == "dev"]
-    from sklearn.metrics import roc_auc_score
     sgn_l = 1.0 if roc_auc_score(dev_l["label"], dev_l["score"]) >= 0.5 else -1.0
     mech_rig_l = run_mechanism_audit(
         y=rig_l["label"].to_numpy(),
@@ -223,7 +413,51 @@ def main() -> None:
         )
     )
 
-    # 4. Trained CLIP Linear Probe (probe-all8, jpeg96)
+    # 4. RIGID-Base (DINOv2 ViT-B/14, lam=0.05)
+    if _store_exists("rigid-dinov2-base_lam0.05__jpeg96"):
+        rig_b = _load_df("rigid-dinov2-base_lam0.05__jpeg96")
+        dev_b = rig_b[rig_b["set"] == "dev"]
+        sgn_b = 1.0 if roc_auc_score(dev_b["label"], dev_b["score"]) >= 0.5 else -1.0
+        mech_rig_b = run_mechanism_audit(
+            y=rig_b["label"].to_numpy(),
+            s_real=sgn_b * rig_b["score"].to_numpy(),
+            null_scores={},
+            eval_mask=rig_b["set"].eq("test").to_numpy(),
+            n_boot=400,
+        )
+        h_rig_b = _holdout_stats(hold_df, "RIGID-base")
+        prov_rig_b = run_provenance_audit(
+            auc_jpeg96=mech_rig_b.auc_real,
+            auc_holdout_pooled=h_rig_b["auc_pooled"],
+            auc_holdout_size_matched=h_rig_b["auc_large"],
+        )
+        dir_rig_b = run_direction_audit(
+            per_gen_main=_load_per_gen("rigid-dinov2-base_lam0.05__jpeg96"),
+            auc_main=mech_rig_b.auc_real,
+            auc_holdout_size_matched=prov_rig_b.auc_holdout_size_matched,
+        )
+        cal_rig_b = run_calibration_audit(
+            ood_fpr_large_reals=h_rig_b["fpr_large"],
+            ood_fpr_pooled=h_rig_b["fpr_pooled"],
+        )
+        cards.append(
+            build_audit_card(
+                detector_name="RIGID (DINOv2-Base)",
+                paper_ref="He et al., 2024",
+                claimed_mechanism="DINOv2 noise-perturbation robustness asymmetry",
+                mech=mech_rig_b,
+                prov=prov_rig_b,
+                direc=dir_rig_b,
+                calib=cal_rig_b,
+                summary=(
+                    f"Mirrors RIGID-Large: {mech_rig_b.auc_real:.3f} on GenImage, collapsing to "
+                    f"{h_rig_b['auc_large']:.3f} on size-matched ≥1024px reals with "
+                    f"{100.0 * h_rig_b['fpr_large']:.1f}% FPR."
+                ),
+            )
+        )
+
+    # 5. Trained CLIP Linear Probe (probe-all8, jpeg96)
     prb = _load_df("trained-probe-all8__jpeg96")
     mech_prb = run_mechanism_audit(
         y=prb["label"].to_numpy(),
@@ -261,11 +495,132 @@ def main() -> None:
         )
     )
 
+    # 6–11. Optional Colab GPU Suites (automatically included whenever stores are present)
+    aero_o1_real = f"aeroblade-o1_real_vae_lpips_vgg2__jpeg96{stag}"
+    aero_o2_real = f"aeroblade-o2_real_vae_lpips_vgg2__jpeg96{stag}"
+    if _store_exists(aero_o1_real):
+        c = _audit_suite_family(
+            detector_name="AEROBLADE (SD1.4 VAE, o=1)",
+            paper_ref="Ricker et al., CVPR 2024",
+            claimed_mechanism="LDM VAE 1st-order LPIPS-VGG2 reconstruction error",
+            real_key=aero_o1_real,
+            null_keys={
+                "random_init_vae": f"aeroblade-o1_random_init_vae_lpips_vgg2__jpeg96{stag}",
+                "gaussian_blur": f"aeroblade-o1_gaussian_blur_lpips_vgg2_sig1.5__jpeg96{stag}",
+                "bicubic_8x": f"aeroblade-o1_bicubic_8x_lpips_vgg2_f8__jpeg96{stag}",
+                "jpeg_roundtrip": f"aeroblade-o1_jpeg_roundtrip_lpips_vgg2_q75__jpeg96{stag}",
+            },
+            holdout_key=f"{aero_o1_real}__holdout",
+        )
+        if c:
+            cards.append(c)
+    elif _store_exists(aero_o2_real):
+        c = _audit_suite_family(
+            detector_name="AEROBLADE (SD1.4 VAE, o=1)",
+            paper_ref="Ricker et al., CVPR 2024",
+            claimed_mechanism="LDM VAE 1st-order LPIPS-VGG2 reconstruction error",
+            real_key=aero_o2_real,
+            null_keys={
+                "random_init_vae": f"aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96{stag}",
+                "gaussian_blur": f"aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96{stag}",
+                "bicubic_8x": f"aeroblade-o2_bicubic_8x_lpips_vgg2_f8__jpeg96{stag}",
+                "jpeg_roundtrip": f"aeroblade-o2_jpeg_roundtrip_lpips_vgg2_q75__jpeg96{stag}",
+            },
+            col="d1",
+            negate=True,
+            holdout_key=f"{aero_o2_real}__holdout",
+        )
+        if c:
+            cards.append(c)
+
+    if _store_exists(aero_o2_real):
+        c = _audit_suite_family(
+            detector_name="DID (SD1.4 VAE, o=2)",
+            paper_ref="DID, 2026",
+            claimed_mechanism="LDM VAE 2nd-order Difference-in-Difference reconstruction",
+            real_key=aero_o2_real,
+            null_keys={
+                "random_init_vae": f"aeroblade-o2_random_init_vae_lpips_vgg2__jpeg96{stag}",
+                "gaussian_blur": f"aeroblade-o2_gaussian_blur_lpips_vgg2_sig1.5__jpeg96{stag}",
+                "bicubic_8x": f"aeroblade-o2_bicubic_8x_lpips_vgg2_f8__jpeg96{stag}",
+                "jpeg_roundtrip": f"aeroblade-o2_jpeg_roundtrip_lpips_vgg2_q75__jpeg96{stag}",
+            },
+            holdout_key=f"{aero_o2_real}__holdout",
+        )
+        if c:
+            cards.append(c)
+
+    dire_real = f"dire-pixel_t0.05_s4_real__jpeg96{stag}"
+    if _store_exists(dire_real):
+        c = _audit_suite_family(
+            detector_name="DIRE-Step (Pixel, t=0.05)",
+            paper_ref="Wang et al. / LaRE² family",
+            claimed_mechanism="Single-step UNet pixel-space diffusion reconstruction",
+            real_key=dire_real,
+            null_keys={
+                "vae_only": f"dire-pixel_t0.05_s4_vae_only__jpeg96{stag}",
+                "zero": f"dire-pixel_t0.05_s4_zero__jpeg96{stag}",
+                "random_init": f"dire-pixel_t0.05_s4_random_init__jpeg96{stag}",
+            },
+            holdout_key=f"{dire_real}__holdout",
+        )
+        if c:
+            cards.append(c)
+        c_lat = _audit_suite_family(
+            detector_name="LaRE²-Step (Latent, t=0.05)",
+            paper_ref="Luo et al., CVPR 2024 family",
+            claimed_mechanism="Single-step UNet latent-space Tweedie reconstruction",
+            real_key=dire_real,
+            null_keys={
+                "zero": f"dire-pixel_t0.05_s4_zero__jpeg96{stag}",
+                "random_init": f"dire-pixel_t0.05_s4_random_init__jpeg96{stag}",
+            },
+            col="latent_err",
+            negate=True,
+            holdout_key=f"{dire_real}__holdout",
+        )
+        if c_lat:
+            cards.append(c_lat)
+
+    exact_real = f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_real__jpeg96{stag}"
+    if _store_exists(exact_real):
+        c_lap = _audit_suite_family(
+            detector_name="ExactScore Laplacian (Thm 3)",
+            paper_ref="Ours (Theorem 3)",
+            claimed_mechanism="Exact latent spherical antithetic Hutchinson-Laplacian",
+            real_key=exact_real,
+            null_keys={
+                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_zero__jpeg96{stag}",
+                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96{stag}",
+            },
+            holdout_key=f"{exact_real}__holdout",
+            orient_on_dev=True,
+        )
+        if c_lap:
+            cards.append(c_lap)
+        c_elbo = _audit_suite_family(
+            detector_name="ExactScore DSM/ELBO (Thm 3)",
+            paper_ref="Ours (Theorem 3)",
+            claimed_mechanism="Exact multi-scale latent denoising score-matching residual",
+            real_key=exact_real,
+            null_keys={
+                "zero": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_zero__jpeg96{stag}",
+                "random_init": f"exactscore-laplacian_anti_t0.01-0.05-0.2_s8_random_init__jpeg96{stag}",
+            },
+            col="elbo_dsm_mean",
+            negate=True,
+            holdout_key=f"{exact_real}__holdout",
+            orient_on_dev=True,
+        )
+        if c_elbo:
+            cards.append(c_elbo)
+
     save_audit_cards(cards, OUT)
     print(cards_to_markdown(cards))
 
     # Plot summary figure
-    fig, ax = plt.subplots(figsize=(9.5, 4.2), dpi=160)
+    fig_w = max(9.5, 1.85 * len(cards))
+    fig, ax = plt.subplots(figsize=(fig_w, 4.4), dpi=160)
     names = [c.detector_name + f"\n(Grade: {c.grade})" for c in cards]
     x = np.arange(len(cards))
     w = 0.25
@@ -278,10 +633,10 @@ def main() -> None:
     ax.bar(x + w, hold_aucs, width=w, label="Size-Matched Holdout (≥1024px)", color="#dc2626")
     ax.axhline(0.5, color="gray", ls=":", lw=1.2)
     ax.set_xticks(x)
-    ax.set_xticklabels(names, fontsize=8.5)
+    ax.set_xticklabels(names, fontsize=8, rotation=15, ha="right")
     ax.set_ylim(0.0, 1.08)
     ax.set_ylabel("AUROC")
-    ax.set_title("Null-Operator & Confounder Audit Scorecard (Committed Detectors)")
+    ax.set_title("Null-Operator & Confounder Audit Scorecard")
     ax.legend(fontsize=8.5, loc="upper left")
     fig.tight_layout()
     fig.savefig(OUT / "F_audit_scorecard.png", bbox_inches="tight")

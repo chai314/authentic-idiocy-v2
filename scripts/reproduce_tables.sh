@@ -24,4 +24,6 @@ $PY scripts/analyze.py fusion manifold-clip_iid_s8_blip_shared__raw trained-prob
 $PY scripts/mechanism.py
 $PY scripts/analyze.py summary
 $PY scripts/make_figures.py
+$PY scripts/verify_theory.py
+$PY scripts/run_audit_scorecard.py
 echo "tables and figures rebuilt in results/"

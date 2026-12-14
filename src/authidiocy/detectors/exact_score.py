@@ -236,3 +236,6 @@ class ExactScoreDetector:
             },
             seconds=time.perf_counter() - t0,
         )
+
+    def score(self, images: list[Image.Image], seed: int = 0) -> DetectorOutput:
+        return self.score_batch(images, seed=seed)

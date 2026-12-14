@@ -201,3 +201,6 @@ class DiffusionReconDetector:
             extras={"latent_err": e_lat_arr, "pixel_err": e_pix_arr},
             seconds=time.perf_counter() - t0,
         )
+
+    def score(self, images: list[Image.Image], seed: int = 0) -> DetectorOutput:
+        return self.score_batch(images, seed=seed)

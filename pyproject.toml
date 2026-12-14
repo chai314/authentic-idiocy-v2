@@ -25,7 +25,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11", "lpips"]
+gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11"]
+lpips = ["lpips"]
 app = ["gradio>=4.44"]
 dev = ["pytest", "ruff"]
 

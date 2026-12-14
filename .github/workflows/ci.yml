@@ -60,3 +60,5 @@ jobs:
             results/holdout_by_real_size.csv
             results/q3_antithetic__*.csv
             results/q4_probe_curve__*.csv
+            results/audit_scorecard/
+            results/theory_verification/

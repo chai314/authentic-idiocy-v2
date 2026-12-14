@@ -271,6 +271,63 @@
     "summary": "Strong on GenImage (0.833), but pooled holdout (0.773) collapses to 0.536 on size-matched \u22651024px reals with 35% FPR."
   },
   {
+    "detector_name": "RIGID (DINOv2-Base)",
+    "paper_ref": "He et al., 2024",
+    "claimed_mechanism": "DINOv2 noise-perturbation robustness asymmetry",
+    "mechanism": {
+      "status": "NA",
+      "auc_real": 0.7719471428571429,
+      "auc_real_lo": 0.7554217357142857,
+      "auc_real_hi": 0.7872069678571428,
+      "best_null_name": "none",
+      "best_null_auc": NaN,
+      "delta_mech": NaN,
+      "delta_mech_lo": NaN,
+      "delta_mech_hi": NaN,
+      "max_r2_null": NaN,
+      "dev_selected_null_name": null,
+      "dev_selected_delta_mech": null,
+      "dev_selected_delta_lo": null,
+      "dev_selected_delta_hi": null,
+      "min_p_holm": null,
+      "residualized_auc": null,
+      "residualized_auc_lo": null,
+      "residualized_auc_hi": null,
+      "residualized_dev_oriented_auc": null,
+      "residualized_mode": null,
+      "comparisons": []
+    },
+    "provenance": {
+      "status": "FAIL",
+      "auc_raw": null,
+      "auc_jpeg96": 0.7719471428571429,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.743567865314998,
+      "auc_holdout_size_matched": 0.5216312581370577,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "PASS",
+      "n_gens_main": 7,
+      "n_inverted_main": 0,
+      "n_gens_holdout": 0,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.544376,
+      "max_gen_auc": 0.962035
+    },
+    "calibration": {
+      "status": "FAIL",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.13218970736629668,
+      "ood_fpr_large_reals": 0.3323529411764706,
+      "fpr_inflation_ratio": 6.647058823529411
+    },
+    "grade": "D",
+    "summary": "Mirrors RIGID-Large: 0.772 on GenImage, collapsing to 0.522 on size-matched \u22651024px reals with 33.2% FPR."
+  },
+  {
     "detector_name": "CLIP Probe (trained, all-7)",
     "paper_ref": "Ojha et al. / Ours",
     "claimed_mechanism": "Supervised linear boundary in frozen CLIP ViT-L/14",

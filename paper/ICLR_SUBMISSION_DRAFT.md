@@ -45,6 +45,7 @@ We then establish **distribution-free nonlinear** (**Theorem 2A**) and **sub-Gau
 | Manifold-Bias (SD v1.4) | Brokman et al., ICLR 2025 | **F** | 0.718 | `random_init_s2` (0.774) | −0.056 | $3.7\times 10^{-31}$ | 0.933 | 0.406 / 0.594 | 0.401 | 7.6% |
 | Manifold-Bias (SD 2.0-base) | Brokman et al., ICLR 2025 | **D** | 0.723 | `zero` (0.777) | −0.053 | $6.7\times 10^{-39}$ | 0.834 | 0.353 / 0.647 | — | — |
 | RIGID (DINOv2-Large) | He et al., 2024 | **D** | 0.833 | — | — | — | — | — | 0.536 | 35.0% |
+| RIGID (DINOv2-Base) | He et al., 2024 | **D** | 0.772 | — | — | — | — | — | 0.522 | 33.2% |
 | CLIP Probe (trained, all-7) | Ojha et al. / Ours | **D** | 0.978 | — | — | — | — | — | 0.511 | 90.0% |
 
 ### Table 3: Constructive Remedy on 2024–26 OpenFake (`n = 1,985`, 50 Real-Only Splits, Zero Fakes Seen, Zero Retraining)
