@@ -13,7 +13,7 @@
       "delta_mech": -0.05952228571428564,
       "delta_mech_lo": -0.06937807857142851,
       "delta_mech_hi": -0.05034705000000002,
-      "max_r2_null": 0.9330181140650551,
+      "max_r2_null": 0.9330181140650553,
       "dev_selected_null_name": "random_init_s2",
       "dev_selected_delta_mech": -0.056027428571428506,
       "dev_selected_delta_lo": -0.06534686428571418,
@@ -37,7 +37,7 @@
           "se_diff": 0.004649876484936934,
           "p_raw_two_sided": 4.581179620351646e-21,
           "p_holm_two_sided": 9.162359240703292e-21,
-          "r2_with_real": 0.7839212681199684
+          "r2_with_real": 0.7839212681199671
         },
         {
           "null_name": "echo",
@@ -51,7 +51,7 @@
           "se_diff": 0.002695132919295056,
           "p_raw_two_sided": 1.0136406462807118e-06,
           "p_holm_two_sided": 1.0136406462807118e-06,
-          "r2_with_real": 0.9330181140650551
+          "r2_with_real": 0.9330181140650553
         },
         {
           "null_name": "random_init_s0",
@@ -79,7 +79,7 @@
           "se_diff": 0.005136291533797165,
           "p_raw_two_sided": 8.910512443014879e-26,
           "p_holm_two_sided": 3.5642049772059517e-25,
-          "r2_with_real": 0.7451221567393708
+          "r2_with_real": 0.7451221567393713
         },
         {
           "null_name": "random_init_s2",
@@ -93,7 +93,7 @@
           "se_diff": 0.005704916148335764,
           "p_raw_two_sided": 9.151995370287385e-23,
           "p_holm_two_sided": 2.7455986110862154e-22,
-          "r2_with_real": 0.7116319306342646
+          "r2_with_real": 0.7116319306342644
         }
       ]
     },
@@ -103,8 +103,8 @@
       "auc_jpeg96": 0.7177914285714286,
       "auc_res256": null,
       "delta_fmt": 0.021208571428571354,
-      "auc_holdout_pooled": 0.31043069720035654,
-      "auc_holdout_size_matched": 0.40053260740916075,
+      "auc_holdout_pooled": 0.3104306972003565,
+      "auc_holdout_size_matched": 0.4005326074091607,
       "delta_size": null
     },
     "direction": {
@@ -114,15 +114,15 @@
       "n_gens_holdout": 10,
       "n_inverted_holdout": 10,
       "era_inversion": true,
-      "min_gen_auc": 0.044175355981612284,
+      "min_gen_auc": 0.0441753559816122,
       "max_gen_auc": 0.812508
     },
     "calibration": {
       "status": "PASS",
       "target_fpr": 0.05,
-      "ood_fpr_pooled": 0.054490413723511606,
-      "ood_fpr_large_reals": 0.07647058823529412,
-      "fpr_inflation_ratio": 1.5294117647058825
+      "ood_fpr_pooled": 0.0544904137235116,
+      "ood_fpr_large_reals": 0.0764705882352941,
+      "fpr_inflation_ratio": 1.5294117647058818
     },
     "grade": "F",
     "summary": "Every null UNet (zero, echo, 3x random_init) beats pretrained UNet (p_Holm < 1e-12); inverts on 2024\u201326 OpenFake."
@@ -141,7 +141,7 @@
       "delta_mech": -0.05636928571428579,
       "delta_mech_lo": -0.06680589285714285,
       "delta_mech_hi": -0.04615139999999997,
-      "max_r2_null": 0.8337520594410675,
+      "max_r2_null": 0.8337520594410671,
       "dev_selected_null_name": "zero",
       "dev_selected_delta_mech": -0.05344700000000002,
       "dev_selected_delta_lo": -0.060765546428571425,
@@ -165,7 +165,7 @@
           "se_diff": 0.00408043241145931,
           "p_raw_two_sided": 3.364194835765915e-39,
           "p_holm_two_sided": 6.72838967153183e-39,
-          "r2_with_real": 0.8337520594410675
+          "r2_with_real": 0.8337520594410671
         },
         {
           "null_name": "random_init",
@@ -179,7 +179,7 @@
           "se_diff": 0.005226510783861626,
           "p_raw_two_sided": 4.040922426777193e-27,
           "p_holm_two_sided": 4.040922426777193e-27,
-          "r2_with_real": 0.691076130507509
+          "r2_with_real": 0.6910761305075089
         }
       ]
     },
@@ -258,7 +258,7 @@
       "n_inverted_holdout": 0,
       "era_inversion": false,
       "min_gen_auc": 0.6666889999999999,
-      "max_gen_auc": 0.9736899999999999
+      "max_gen_auc": 0.97369
     },
     "calibration": {
       "status": "FAIL",
@@ -320,7 +320,7 @@
     "calibration": {
       "status": "FAIL",
       "target_fpr": 0.05,
-      "ood_fpr_pooled": 0.13218970736629668,
+      "ood_fpr_pooled": 0.1321897073662966,
       "ood_fpr_large_reals": 0.3323529411764706,
       "fpr_inflation_ratio": 6.647058823529411
     },
@@ -377,11 +377,597 @@
     "calibration": {
       "status": "FAIL",
       "target_fpr": 0.05,
-      "ood_fpr_pooled": 0.35519677093844604,
+      "ood_fpr_pooled": 0.355196770938446,
       "ood_fpr_large_reals": 0.9,
       "fpr_inflation_ratio": 18.0
     },
     "grade": "D",
     "summary": "0.978 in-distribution, but 512px centre-crop confounds holdout: 0.812 pooled collapses to 0.511 on \u22651024px reals (90% FPR)."
+  },
+  {
+    "detector_name": "AEROBLADE (SD1.4 VAE, o=1)",
+    "paper_ref": "Ricker et al., CVPR 2024",
+    "claimed_mechanism": "LDM VAE 1st-order LPIPS-VGG2 reconstruction error",
+    "mechanism": {
+      "status": "PASS",
+      "auc_real": 0.9035091428571429,
+      "auc_real_lo": 0.8929908642857143,
+      "auc_real_hi": 0.9136460642857144,
+      "best_null_name": "gaussian_blur",
+      "best_null_auc": 0.7273011428571428,
+      "delta_mech": 0.17620800000000014,
+      "delta_mech_lo": 0.1599350928571427,
+      "delta_mech_hi": 0.19191042857142848,
+      "max_r2_null": 0.4620578036146326,
+      "dev_selected_null_name": "jpeg_roundtrip",
+      "dev_selected_delta_mech": 0.1818994285714285,
+      "dev_selected_delta_lo": 0.16684463571428573,
+      "dev_selected_delta_hi": 0.19967522142857158,
+      "min_p_holm": 2.0189725638440965e-181,
+      "residualized_auc": 0.7805694285714286,
+      "residualized_auc_lo": 0.7660839357142857,
+      "residualized_auc_hi": 0.7936419142857144,
+      "residualized_dev_oriented_auc": 0.7805694285714286,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "random_init_vae",
+          "sign_used": 1.0,
+          "auc_null": 0.6451204285714287,
+          "auc_null_lo": 0.6253592142857143,
+          "auc_null_hi": 0.66264,
+          "diff_real_minus_null": 0.2583887142857142,
+          "diff_lo": 0.24122088571428577,
+          "diff_hi": 0.27543973214285705,
+          "se_diff": 0.008981090082427146,
+          "p_raw_two_sided": 5.047431409610241e-182,
+          "p_holm_two_sided": 2.0189725638440965e-181,
+          "r2_with_real": 0.20795190192162297
+        },
+        {
+          "null_name": "gaussian_blur",
+          "sign_used": 1.0,
+          "auc_null": 0.7273011428571428,
+          "auc_null_lo": 0.7108689142857144,
+          "auc_null_hi": 0.7453743642857144,
+          "diff_real_minus_null": 0.17620800000000014,
+          "diff_lo": 0.1599350928571427,
+          "diff_hi": 0.19191042857142848,
+          "se_diff": 0.008254134411495612,
+          "p_raw_two_sided": 4.083196798795835e-101,
+          "p_holm_two_sided": 8.16639359759167e-101,
+          "r2_with_real": 0.3215877148718618
+        },
+        {
+          "null_name": "bicubic_8x",
+          "sign_used": 1.0,
+          "auc_null": 0.7191511428571429,
+          "auc_null_lo": 0.7019388857142858,
+          "auc_null_hi": 0.7364167357142857,
+          "diff_real_minus_null": 0.18435800000000002,
+          "diff_lo": 0.17079154285714288,
+          "diff_hi": 0.1995684285714285,
+          "se_diff": 0.007378696766542166,
+          "p_raw_two_sided": 8.861270030374521e-138,
+          "p_holm_two_sided": 2.658381009112356e-137,
+          "r2_with_real": 0.4620578036146326
+        },
+        {
+          "null_name": "jpeg_roundtrip",
+          "sign_used": 1.0,
+          "auc_null": 0.7216097142857144,
+          "auc_null_lo": 0.7046154857142857,
+          "auc_null_hi": 0.7365518928571428,
+          "diff_real_minus_null": 0.1818994285714285,
+          "diff_lo": 0.16684463571428573,
+          "diff_hi": 0.19967522142857158,
+          "se_diff": 0.008737644592506628,
+          "p_raw_two_sided": 2.9794801067443753e-96,
+          "p_holm_two_sided": 2.9794801067443753e-96,
+          "r2_with_real": 0.11204322453784782
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PARTIAL",
+      "auc_raw": null,
+      "auc_jpeg96": 0.9035091428571429,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.6361448692152918,
+      "auc_holdout_size_matched": 0.6217844379711102,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "PASS",
+      "n_gens_main": 7,
+      "n_inverted_main": 0,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 1,
+      "era_inversion": false,
+      "min_gen_auc": 0.46337999999999996,
+      "max_gen_auc": 0.9857199999999999
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.053,
+      "ood_fpr_large_reals": 0.0626865671641791,
+      "fpr_inflation_ratio": 1.253731343283582
+    },
+    "grade": "A",
+    "summary": "Main AUC 0.904 vs dev-sel null gaussian_blur (0.727, \u0394_mech=+0.176, R\u00b2=0.46)."
+  },
+  {
+    "detector_name": "DID (SD1.4 VAE, o=2)",
+    "paper_ref": "DID, 2026",
+    "claimed_mechanism": "LDM VAE 2nd-order Difference-in-Difference reconstruction",
+    "mechanism": {
+      "status": "PASS",
+      "auc_real": 0.9131697142857144,
+      "auc_real_lo": 0.9040372142857143,
+      "auc_real_hi": 0.9235497785714285,
+      "best_null_name": "gaussian_blur",
+      "best_null_auc": 0.7266788571428571,
+      "delta_mech": 0.1864908571428573,
+      "delta_mech_lo": 0.16811298571428568,
+      "delta_mech_hi": 0.20290089999999988,
+      "max_r2_null": 0.304437434056337,
+      "dev_selected_null_name": "jpeg_roundtrip",
+      "dev_selected_delta_mech": 0.191454,
+      "dev_selected_delta_lo": 0.17539165714285718,
+      "dev_selected_delta_hi": 0.20986595,
+      "min_p_holm": 0.0,
+      "residualized_auc": 0.8093060000000001,
+      "residualized_auc_lo": 0.7960691000000001,
+      "residualized_auc_hi": 0.8211997357142857,
+      "residualized_dev_oriented_auc": 0.8093060000000001,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "random_init_vae",
+          "sign_used": 1.0,
+          "auc_null": 0.4506091428571428,
+          "auc_null_lo": 0.4337972,
+          "auc_null_hi": 0.4667131428571429,
+          "diff_real_minus_null": 0.46256057142857154,
+          "diff_lo": 0.4427731142857143,
+          "diff_hi": 0.4831997214285714,
+          "se_diff": 0.010493500666274101,
+          "p_raw_two_sided": 0.0,
+          "p_holm_two_sided": 0.0,
+          "r2_with_real": 7.702904306969971e-05
+        },
+        {
+          "null_name": "gaussian_blur",
+          "sign_used": 1.0,
+          "auc_null": 0.7266788571428571,
+          "auc_null_lo": 0.7103542214285715,
+          "auc_null_hi": 0.7440084999999999,
+          "diff_real_minus_null": 0.1864908571428573,
+          "diff_lo": 0.16811298571428568,
+          "diff_hi": 0.20290089999999988,
+          "se_diff": 0.009024952185633013,
+          "p_raw_two_sided": 7.318133937940714e-95,
+          "p_holm_two_sided": 1.4636267875881429e-94,
+          "r2_with_real": 0.15718488838211148
+        },
+        {
+          "null_name": "bicubic_8x",
+          "sign_used": 1.0,
+          "auc_null": 0.7207968571428571,
+          "auc_null_lo": 0.7038906214285714,
+          "auc_null_hi": 0.7382185071428572,
+          "diff_real_minus_null": 0.19237285714285723,
+          "diff_lo": 0.1770735000000001,
+          "diff_hi": 0.20855638571428567,
+          "se_diff": 0.008191903978290045,
+          "p_raw_two_sided": 6.043842673450353e-122,
+          "p_holm_two_sided": 1.8131528020351059e-121,
+          "r2_with_real": 0.304437434056337
+        },
+        {
+          "null_name": "jpeg_roundtrip",
+          "sign_used": 1.0,
+          "auc_null": 0.7217157142857143,
+          "auc_null_lo": 0.7047946714285713,
+          "auc_null_hi": 0.7368793499999999,
+          "diff_real_minus_null": 0.191454,
+          "diff_lo": 0.17539165714285718,
+          "diff_hi": 0.20986595,
+          "se_diff": 0.009296019526813894,
+          "p_raw_two_sided": 3.0261771869686366e-94,
+          "p_holm_two_sided": 3.0261771869686366e-94,
+          "r2_with_real": 0.06256604632130384
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.9131697142857144,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.6727193158953723,
+      "auc_holdout_size_matched": 0.6550076578876243,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "PASS",
+      "n_gens_main": 7,
+      "n_inverted_main": 0,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.5230400000000001,
+      "max_gen_auc": 0.984884
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.041,
+      "ood_fpr_large_reals": 0.05970149253731343,
+      "fpr_inflation_ratio": 1.1940298507462686
+    },
+    "grade": "A",
+    "summary": "Main AUC 0.913 vs dev-sel null gaussian_blur (0.727, \u0394_mech=+0.186, R\u00b2=0.30)."
+  },
+  {
+    "detector_name": "DIRE-Step (Pixel, t=0.05)",
+    "paper_ref": "Wang et al. / LaRE\u00b2 family",
+    "claimed_mechanism": "Single-step UNet pixel-space diffusion reconstruction",
+    "mechanism": {
+      "status": "FAIL",
+      "auc_real": 0.7146029999999999,
+      "auc_real_lo": 0.6947426357142857,
+      "auc_real_hi": 0.729975667857143,
+      "best_null_name": "vae_only",
+      "best_null_auc": 0.7949261428571428,
+      "delta_mech": -0.08032314285714293,
+      "delta_mech_lo": -0.08560330714285713,
+      "delta_mech_hi": -0.07496015714285705,
+      "max_r2_null": 0.9755124314460242,
+      "dev_selected_null_name": "vae_only",
+      "dev_selected_delta_mech": -0.08032314285714293,
+      "dev_selected_delta_lo": -0.08560330714285713,
+      "dev_selected_delta_hi": -0.07496015714285705,
+      "min_p_holm": 2.504617366125777e-193,
+      "residualized_auc": 0.22228857142857142,
+      "residualized_auc_lo": 0.20723967142857144,
+      "residualized_auc_hi": 0.23556292142857144,
+      "residualized_dev_oriented_auc": 0.7777114285714285,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "vae_only",
+          "sign_used": 1.0,
+          "auc_null": 0.7949261428571428,
+          "auc_null_lo": 0.7783259392857144,
+          "auc_null_hi": 0.8081101142857143,
+          "diff_real_minus_null": -0.08032314285714293,
+          "diff_lo": -0.08560330714285713,
+          "diff_hi": -0.07496015714285705,
+          "se_diff": 0.0027047392015973064,
+          "p_raw_two_sided": 8.34872455375259e-194,
+          "p_holm_two_sided": 2.504617366125777e-193,
+          "r2_with_real": 0.9318768888848541
+        },
+        {
+          "null_name": "zero",
+          "sign_used": 1.0,
+          "auc_null": 0.7078834285714285,
+          "auc_null_lo": 0.6914597785714285,
+          "auc_null_hi": 0.7250305928571429,
+          "diff_real_minus_null": 0.00671957142857138,
+          "diff_lo": 0.0037151714285713735,
+          "diff_hi": 0.009494596428571552,
+          "se_diff": 0.0014815138568471562,
+          "p_raw_two_sided": 5.743679777198587e-06,
+          "p_holm_two_sided": 5.743679777198587e-06,
+          "r2_with_real": 0.9755124314460242
+        },
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.7046588571428573,
+          "auc_null_lo": 0.6877585071428572,
+          "auc_null_hi": 0.7228300071428572,
+          "diff_real_minus_null": 0.009944142857142624,
+          "diff_lo": 0.006550075000000039,
+          "diff_hi": 0.013495735714285691,
+          "se_diff": 0.0018639249864152957,
+          "p_raw_two_sided": 9.55154487620782e-08,
+          "p_holm_two_sided": 1.910308975241564e-07,
+          "r2_with_real": 0.9666077408251623
+        }
+      ]
+    },
+    "provenance": {
+      "status": "FAIL",
+      "auc_raw": null,
+      "auc_jpeg96": 0.7146029999999999,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.5475241448692153,
+      "auc_holdout_size_matched": 0.5020391002732815,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 4,
+      "era_inversion": false,
+      "min_gen_auc": 0.3678691588785047,
+      "max_gen_auc": 0.944966
+    },
+    "calibration": {
+      "status": "PARTIAL",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.068,
+      "ood_fpr_large_reals": 0.12835820895522387,
+      "fpr_inflation_ratio": 2.5671641791044775
+    },
+    "grade": "F",
+    "summary": "Main AUC 0.715 vs dev-sel null vae_only (0.795, \u0394_mech=-0.080, R\u00b2=0.98)."
+  },
+  {
+    "detector_name": "LaRE\u00b2-Step (Latent, t=0.05)",
+    "paper_ref": "Luo et al., CVPR 2024 family",
+    "claimed_mechanism": "Single-step UNet latent-space Tweedie reconstruction",
+    "mechanism": {
+      "status": "PARTIAL",
+      "auc_real": 0.5643254285714285,
+      "auc_real_lo": 0.5458534821428571,
+      "auc_real_hi": 0.580375832142857,
+      "best_null_name": "zero",
+      "best_null_auc": 0.5071555714285715,
+      "delta_mech": 0.05716985714285705,
+      "delta_mech_lo": 0.0324639500000001,
+      "delta_mech_hi": 0.08095815714285716,
+      "max_r2_null": 0.08345741895353646,
+      "dev_selected_null_name": "zero",
+      "dev_selected_delta_mech": 0.05716985714285705,
+      "dev_selected_delta_lo": 0.0324639500000001,
+      "dev_selected_delta_hi": 0.08095815714285716,
+      "min_p_holm": 1.6334697251047547e-14,
+      "residualized_auc": 0.5491008571428572,
+      "residualized_auc_lo": 0.5293754285714285,
+      "residualized_auc_hi": 0.5665643857142857,
+      "residualized_dev_oriented_auc": 0.5491008571428572,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "zero",
+          "sign_used": 1.0,
+          "auc_null": 0.5071555714285715,
+          "auc_null_lo": 0.4902128357142857,
+          "auc_null_hi": 0.5259370107142858,
+          "diff_real_minus_null": 0.05716985714285705,
+          "diff_lo": 0.0324639500000001,
+          "diff_hi": 0.08095815714285716,
+          "se_diff": 0.013072212119144899,
+          "p_raw_two_sided": 1.2233295338942251e-05,
+          "p_holm_two_sided": 1.2233295338942251e-05,
+          "r2_with_real": 0.0009675127770386008
+        },
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.4575047142857142,
+          "auc_null_lo": 0.4390021428571429,
+          "auc_null_hi": 0.47524145357142855,
+          "diff_real_minus_null": 0.10682071428571432,
+          "diff_lo": 0.08227267499999996,
+          "diff_hi": 0.1339908107142857,
+          "se_diff": 0.013756769832415876,
+          "p_raw_two_sided": 8.167348625523774e-15,
+          "p_holm_two_sided": 1.6334697251047547e-14,
+          "r2_with_real": 0.08345741895353646
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.5643254285714285,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.7812635814889335,
+      "auc_holdout_size_matched": 0.7285293852668248,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.33950400000000003,
+      "max_gen_auc": 0.9441800000000001
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.021,
+      "ood_fpr_large_reals": 0.04776119402985075,
+      "fpr_inflation_ratio": 0.9552238805970149
+    },
+    "grade": "C",
+    "summary": "Main AUC 0.564 vs dev-sel null zero (0.507, \u0394_mech=+0.057, R\u00b2=0.08)."
+  },
+  {
+    "detector_name": "ExactScore Laplacian (Thm 3, s=8)",
+    "paper_ref": "Ours (Theorem 3)",
+    "claimed_mechanism": "Exact latent spherical antithetic Hutchinson-Laplacian",
+    "mechanism": {
+      "status": "PARTIAL",
+      "auc_real": 0.5532302857142857,
+      "auc_real_lo": 0.5344105785714286,
+      "auc_real_hi": 0.5695181999999999,
+      "best_null_name": "random_init",
+      "best_null_auc": 0.5184597142857144,
+      "delta_mech": 0.03477057142857132,
+      "delta_mech_lo": 0.008215335714285748,
+      "delta_mech_hi": 0.06004344285714283,
+      "max_r2_null": 0.0021408119717955523,
+      "dev_selected_null_name": "random_init",
+      "dev_selected_delta_mech": 0.03477057142857132,
+      "dev_selected_delta_lo": 0.008215335714285748,
+      "dev_selected_delta_hi": 0.06004344285714283,
+      "min_p_holm": 1.257714116940739e-08,
+      "residualized_auc": 0.5555251428571428,
+      "residualized_auc_lo": 0.5373311928571428,
+      "residualized_auc_hi": 0.5717782928571429,
+      "residualized_dev_oriented_auc": 0.5555251428571428,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "zero",
+          "sign_used": 1.0,
+          "auc_null": 0.5,
+          "auc_null_lo": 0.5,
+          "auc_null_hi": 0.5,
+          "diff_real_minus_null": 0.053230285714285674,
+          "diff_lo": 0.034410578571428596,
+          "diff_hi": 0.06951819999999992,
+          "se_diff": 0.009163578624502913,
+          "p_raw_two_sided": 6.288570584703695e-09,
+          "p_holm_two_sided": 1.257714116940739e-08,
+          "r2_with_real": 0.0
+        },
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.5184597142857144,
+          "auc_null_lo": 0.5014707714285714,
+          "auc_null_hi": 0.5385988214285714,
+          "diff_real_minus_null": 0.03477057142857132,
+          "diff_lo": 0.008215335714285748,
+          "diff_hi": 0.06004344285714283,
+          "se_diff": 0.013588878416578892,
+          "p_raw_two_sided": 0.010504861666532183,
+          "p_holm_two_sided": 0.010504861666532183,
+          "r2_with_real": 0.0021408119717955523
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.5532302857142857,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.7757505030181087,
+      "auc_holdout_size_matched": 0.718742304573711,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.335044,
+      "max_gen_auc": 0.9480066666666667
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.026,
+      "ood_fpr_large_reals": 0.05373134328358209,
+      "fpr_inflation_ratio": 1.0746268656716418
+    },
+    "grade": "C",
+    "summary": "Main AUC 0.553 vs dev-sel null random_init (0.518, \u0394_mech=+0.035, R\u00b2=0.00)."
+  },
+  {
+    "detector_name": "ExactScore DSM/ELBO (Thm 3, s=8)",
+    "paper_ref": "Ours (Theorem 3)",
+    "claimed_mechanism": "Exact multi-scale latent denoising score-matching residual",
+    "mechanism": {
+      "status": "PARTIAL",
+      "auc_real": 0.5757871428571428,
+      "auc_real_lo": 0.5576362285714286,
+      "auc_real_hi": 0.5921558571428572,
+      "best_null_name": "zero",
+      "best_null_auc": 0.5,
+      "delta_mech": 0.07578714285714283,
+      "delta_mech_lo": 0.057636228571428604,
+      "delta_mech_hi": 0.09215585714285719,
+      "max_r2_null": 0.10887351270511653,
+      "dev_selected_null_name": "zero",
+      "dev_selected_delta_mech": 0.07578714285714283,
+      "dev_selected_delta_lo": 0.057636228571428604,
+      "dev_selected_delta_hi": 0.09215585714285719,
+      "min_p_holm": 5.254316358822682e-21,
+      "residualized_auc": 0.5559025714285715,
+      "residualized_auc_lo": 0.5364715,
+      "residualized_auc_hi": 0.5728412928571429,
+      "residualized_dev_oriented_auc": 0.5559025714285715,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "zero",
+          "sign_used": 1.0,
+          "auc_null": 0.5,
+          "auc_null_lo": 0.5,
+          "auc_null_hi": 0.5,
+          "diff_real_minus_null": 0.07578714285714283,
+          "diff_lo": 0.057636228571428604,
+          "diff_hi": 0.09215585714285719,
+          "se_diff": 0.009073306425215505,
+          "p_raw_two_sided": 6.668656766994399e-17,
+          "p_holm_two_sided": 6.668656766994399e-17,
+          "r2_with_real": 0.0
+        },
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.44479785714285713,
+          "auc_null_lo": 0.42791276428571423,
+          "auc_null_hi": 0.4630240392857143,
+          "diff_real_minus_null": 0.1309892857142857,
+          "diff_lo": 0.10549559285714279,
+          "diff_hi": 0.1569640142857143,
+          "se_diff": 0.013822399823412244,
+          "p_raw_two_sided": 2.627158179411341e-21,
+          "p_holm_two_sided": 5.254316358822682e-21,
+          "r2_with_real": 0.10887351270511653
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.5757871428571428,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.7689738430583501,
+      "auc_holdout_size_matched": 0.7096579476861168,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.360974,
+      "max_gen_auc": 0.9356733333333334
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.029,
+      "ood_fpr_large_reals": 0.0626865671641791,
+      "fpr_inflation_ratio": 1.253731343283582
+    },
+    "grade": "C",
+    "summary": "Main AUC 0.576 vs dev-sel null zero (0.500, \u0394_mech=+0.076, R\u00b2=0.11)."
   }
 ]
