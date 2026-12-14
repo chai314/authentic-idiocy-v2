@@ -246,7 +246,7 @@ def _audit_suite_family(
     if mech.best_null_name and not np.isnan(mech.delta_mech):
         summary = (
             f"Main AUC {mech.auc_real:.3f} vs dev-sel null {mech.best_null_name} "
-            f"({mech.best_null_auc:.3f}, Δ_mech={mech.delta_mech:+.3f}, R²={mech.r2_null:.2f})."
+            f"({mech.best_null_auc:.3f}, Δ_mech={mech.delta_mech:+.3f}, R²={mech.max_r2_null:.2f})."
         )
     else:
         summary = f"Main AUC {mech.auc_real:.3f} (no paired null stores found)."
