@@ -77,6 +77,8 @@ class ExactScoreDetector:
                 self.device, self.dtype
             ).eval()
             torch.random.set_rng_state(g)
+        if self.device.startswith("cuda"):
+            self.unet = self.unet.to(memory_format=torch.channels_last)
         self._empty_text: torch.Tensor | None = None
 
     def _load(self) -> dict:
@@ -218,6 +220,8 @@ class ExactScoreDetector:
                         em = self._predict_eps(zm, t_vec, txt, -u)
                     else:
                         z_both = torch.cat([zp, zm], dim=0)
+                        if self.device.startswith("cuda"):
+                            z_both = z_both.to(memory_format=torch.channels_last)
                         t_both = torch.cat([t_vec, t_vec], dim=0)
                         txt_both = torch.cat([txt, txt], dim=0)
                         e_both = self.unet(z_both, t_both, encoder_hidden_states=txt_both).sample
