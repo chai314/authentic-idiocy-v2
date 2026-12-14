@@ -1,0 +1,12 @@
+{
+ "blur_sigma": 1.5,
+ "downup_factor": 8,
+ "jpeg_quality": 75,
+ "metric": "lpips_vgg2",
+ "model_id": "CompVis/stable-diffusion-v1-4",
+ "op_mode": "gaussian_blur",
+ "order": 2,
+ "regime": "jpeg96",
+ "resolution": 512,
+ "vae_seed": 0
+}
