@@ -126,11 +126,12 @@ class ExactScoreDetector:
         for img in images:
             im = img.convert("RGB")
             w, h = im.size
-            sc = r / min(h, w)
-            nh, nw = max(r, round(h * sc)), max(r, round(w * sc))
-            im = im.resize((nw, nh), Image.BICUBIC)
-            top, left = (nh - r) // 2, (nw - r) // 2
-            im = im.crop((left, top, left + r, top + r))
+            if w != r or h != r:
+                sc = r / min(h, w)
+                nh, nw = max(r, round(h * sc)), max(r, round(w * sc))
+                im = im.resize((nw, nh), Image.BICUBIC)
+                top, left = (nh - r) // 2, (nw - r) // 2
+                im = im.crop((left, top, left + r, top + r))
             arr = np.asarray(im, dtype=np.float32)
             t = torch.from_numpy(arr).permute(2, 0, 1)
             xs.append(2.0 * (t / 255.0) - 1.0)
@@ -148,17 +149,42 @@ class ExactScoreDetector:
     @torch.no_grad()
     def score_batch(self, images: list[Image.Image], seed: int = 0) -> DetectorOutput:
         t0 = time.perf_counter()
+        n_img = len(images)
+        n_t = len(self.time_fracs)
+
+        # Analytic short-circuit for zero UNet (ep = em = 0 => lap = 0, gnorm = 0, elbo = ||u||^2/d = 1)
+        if self.unet_mode == "zero":
+            lap_anti = np.zeros((n_img, n_t), dtype=np.float32)
+            lap_1s = np.zeros((n_img, n_t), dtype=np.float32)
+            elbo = np.ones((n_img, n_t), dtype=np.float32)
+            gnorm = np.zeros((n_img, n_t), dtype=np.float32)
+            head_map = {
+                "laplacian_anti": -lap_anti.mean(axis=1),
+                "laplacian_onesided": -lap_1s.mean(axis=1),
+                "elbo_dsm": -elbo.mean(axis=1),
+                "score_norm": -gnorm.mean(axis=1),
+            }
+            return DetectorOutput(
+                score=head_map[self.score_head],
+                extras={
+                    "laplacian_anti": lap_anti,
+                    "laplacian_onesided": lap_1s,
+                    "elbo_dsm": elbo,
+                    "score_norm": gnorm,
+                },
+                seconds=time.perf_counter() - t0,
+            )
+
         if self._empty_text is None:
             self._empty_text = self.encode_text([""]).to(self.device, self.dtype)
 
         sf = float(getattr(self.vae.config, "scaling_factor", 0.18215))
         n_steps = int(getattr(self.scheduler.config, "num_train_timesteps", 1000))
-        gen = torch.Generator(device="cpu").manual_seed(seed)
+        gen = torch.Generator(device=self.device).manual_seed(seed)
 
-        n_t = len(self.time_fracs)
         lap_anti_list, lap_1s_list, elbo_list, gnorm_list = [], [], [], []
 
-        for i in range(0, len(images), self.batch):
+        for i in range(0, n_img, self.batch):
             x = self._to_tensor(images[i : i + self.batch])
             bsz = x.shape[0]
             z0 = self.vae.encode(x).latent_dist.mode() * sf
@@ -179,10 +205,11 @@ class ExactScoreDetector:
                 t_vec = torch.full((bsz,), t_idx, device=self.device, dtype=torch.long)
 
                 for _ in range(self.s):
-                    # Spherical unit-variance direction u ~ Unif(sqrt(d) S^{d-1})
-                    g = torch.randn(z0.shape, generator=gen, dtype=torch.float32)
-                    u = g / g.flatten(1).norm(dim=1).clamp_min(1e-8).view(-1, 1, 1, 1) * math.sqrt(d)
-                    u = u.to(self.device, self.dtype)
+                    # Spherical unit-variance direction u ~ Unif(sqrt(d) S^{d-1}) directly on device
+                    g = torch.randn(z0.shape, generator=gen, device=self.device, dtype=torch.float32)
+                    u = (g / g.flatten(1).norm(dim=1).clamp_min(1e-8).view(-1, 1, 1, 1) * math.sqrt(d)).to(
+                        self.dtype
+                    )
 
                     zp = mu + rho * u
                     zm = mu - rho * u
