@@ -11,3 +11,6 @@
 | LaRE²-Step (Latent, t=0.05) | Luo et al., CVPR 2024 family | **C** | 0.564 | zero (0.507) | +0.057 | 1.6e-14 | 0.083 | 0.549 / 0.549 | 0.729 | 4.8% | P/P/F/P |
 | ExactScore Laplacian (Thm 3, s=8) | Ours (Theorem 3) | **C** | 0.553 | random_init (0.518) | +0.035 | 1.3e-08 | 0.002 | 0.556 / 0.556 | 0.719 | 5.4% | P/P/F/P |
 | ExactScore DSM/ELBO (Thm 3, s=8) | Ours (Theorem 3) | **C** | 0.576 | zero (0.500) | +0.076 | 5.2e-21 | 0.109 | 0.556 / 0.556 | 0.710 | 6.3% | P/P/F/P |
+| DIRE-20Step (Full 20-step DDIM) | Wang et al., ICCV 2023 | **F** | 0.721 | vae_only (0.783) | -0.062 | 3.5e-17 | 0.500 | 0.561 / 0.561 | 0.555 | 4.5% | F/F/F/P |
+| SpecCross-SDXL (Raw, Thms 5-6) | Ours (Theorems 5-6) | **C** | 0.587 | random_init (0.450) | +0.137 | 1.3e-28 | 0.015 | 0.593 / 0.593 | 0.835 | 0.9% | P/P/F/P |
+| SpecCross-SDXL (S_perp, Thms 4-6) | Ours (Theorems 4-6) | **C** | 0.593 | random_init (0.450) | +0.143 | 6.1e-25 | 0.007 | 0.593 / 0.593 | 0.859 | 1.2% | P/P/F/P |

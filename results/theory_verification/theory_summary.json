@@ -117,5 +117,40 @@
       "residualized_auc_large_reals": 0.321,
       "delta_auc_large_reals": -0.0814
     }
-  ]
+  ],
+  "theorem5_spectral_whiteness": {
+    "emp_real_psd_lo_hi": [
+      0.9971,
+      0.6646
+    ],
+    "thm5_pred_real_psd_lo_hi": [
+      0.9949,
+      0.6622
+    ],
+    "emp_fake_psd_lo_hi": [
+      0.9939,
+      0.5255
+    ],
+    "thm5_pred_fake_psd_lo_hi": [
+      0.9949,
+      0.5223
+    ],
+    "max_abs_psd_error": 0.0032,
+    "hf_over_lf_sensitivity_ratio": 4429.4,
+    "spec_slope_auc": 0.6207
+  },
+  "theorem6_epistemic_disagreement": {
+    "auc_trained_cross_score": 1.0,
+    "auc_random_init_cross_score": 0.0095,
+    "delta_mech_sign_reversal": 0.9905,
+    "emp_rand_mean_real_fake": [
+      -0.4972,
+      -0.6044
+    ],
+    "thm6c_pred_rand_real_fake": [
+      -0.5,
+      -0.6061
+    ],
+    "max_abs_thm6c_error": 0.0028
+  }
 }

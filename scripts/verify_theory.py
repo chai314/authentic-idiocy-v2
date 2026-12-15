@@ -460,6 +460,124 @@ def verify_theorem4d_openfake_conformal_remedy(n_splits: int = 50) -> pd.DataFra
     return pd.DataFrame(rows)
 
 
+def verify_theorem5_spectral_whiteness(seed: int = 0) -> dict:
+    """Theorem 5: Exact cross-distribution score-residual PSD on non-Gaussian Laplace fields."""
+    rng = np.random.default_rng(seed)
+    n_samples = 4000
+    d_lo, d_hi = 16, 16
+    abar, sig2 = 0.98, 0.02
+    sa, sig = np.sqrt(abar), np.sqrt(sig2)
+
+    p_real_lo, p_real_hi = 4.0, 0.04  # natural 1/f^2 spectrum: abar*P_lo >> sig2, abar*P_hi ~ sig2
+    p_fake_lo, p_fake_hi = 4.0, 0.015  # smoother high-frequency band on synthetic generator
+
+    # Non-Gaussian unit-variance Laplace Fourier coefficients
+    def sample_lap(n, d, p):
+        return rng.laplace(0.0, np.sqrt(p / 2.0), size=(n, d))
+
+    z_real = np.hstack([sample_lap(n_samples, d_lo, p_real_lo), sample_lap(n_samples, d_hi, p_real_hi)])
+    z_fake = np.hstack([sample_lap(n_samples, d_lo, p_fake_lo), sample_lap(n_samples, d_hi, p_fake_hi)])
+    p_real_vec = np.array([p_real_lo] * d_lo + [p_real_hi] * d_hi)
+
+    # Exact linear MMSE denoiser trained on P_real: eps*(z_t) = (sig / (abar*P_real + sig2)) * z_t
+    gain = sig / (abar * p_real_vec + sig2)
+
+    def eval_res(z0):
+        u = rng.normal(0.0, 1.0, size=z0.shape)
+        zt = sa * z0 + sig * u
+        r = zt * gain - u
+        p_lo = np.mean(r[:, :d_lo] ** 2, axis=1)
+        p_hi = np.mean(r[:, d_lo:] ** 2, axis=1)
+        spec_slope = -np.log(np.clip(p_hi, 1e-8, None) / np.clip(p_lo, 1e-8, None))
+        return float(np.mean(p_lo)), float(np.mean(p_hi)), spec_slope
+
+    emp_r_lo, emp_r_hi, s_real = eval_res(z_real)
+    emp_f_lo, emp_f_hi, s_fake = eval_res(z_fake)
+
+    # Exact Theorem 5(b) closed-form predictions
+    def thm5_pred(p_real, p_g):
+        s_star = (abar * p_real) / (abar * p_real + sig2)
+        g_t = (sig2 * abar) / ((abar * p_real + sig2) ** 2)
+        return float(s_star + g_t * (p_g - p_real)), float(g_t)
+
+    th_r_lo, g_lo = thm5_pred(p_real_lo, p_real_lo)
+    th_r_hi, g_hi = thm5_pred(p_real_hi, p_real_hi)
+    th_f_lo, _ = thm5_pred(p_real_lo, p_fake_lo)
+    th_f_hi, _ = thm5_pred(p_real_hi, p_fake_hi)
+
+    y = np.array([0] * n_samples + [1] * n_samples)
+    auc_spec = float(roc_auc_score(y, np.concatenate([s_real, s_fake])))
+    return {
+        "emp_real_psd_lo_hi": [round(emp_r_lo, 4), round(emp_r_hi, 4)],
+        "thm5_pred_real_psd_lo_hi": [round(th_r_lo, 4), round(th_r_hi, 4)],
+        "emp_fake_psd_lo_hi": [round(emp_f_lo, 4), round(emp_f_hi, 4)],
+        "thm5_pred_fake_psd_lo_hi": [round(th_f_lo, 4), round(th_f_hi, 4)],
+        "max_abs_psd_error": round(
+            max(abs(emp_r_lo - th_r_lo), abs(emp_r_hi - th_r_hi), abs(emp_f_lo - th_f_lo), abs(emp_f_hi - th_f_hi)), 4
+        ),
+        "hf_over_lf_sensitivity_ratio": round(g_hi / g_lo, 1),
+        "spec_slope_auc": round(auc_spec, 4),
+    }
+
+
+def verify_theorem6_epistemic_disagreement(seed: int = 0) -> dict:
+    """Theorem 6: Same-VAE epistemic disagreement, typical-set cancellation, & random-init sign reversal."""
+    rng = np.random.default_rng(seed)
+    n_samples, d = 1000, 512
+    abar, sig2 = 0.80, 0.20
+    sa, sig = np.sqrt(abar), np.sqrt(sig2)
+
+    # Real vs smoother synthetic latents (lower variance -> lower ||z_0||^2/d)
+    z_real = rng.normal(0.0, 1.0, size=(n_samples, d))
+    z_fake = rng.normal(0.0, 0.75, size=(n_samples, d))
+    y = np.array([0] * n_samples + [1] * n_samples)
+
+    # 1. Trained pair: small epistemic error on real manifold (eps=0.05), larger uncorrelated epistemic error off-manifold (0.35)
+    def eval_trained(z0, ep_std):
+        u = rng.normal(0.0, 1.0, size=z0.shape)
+        zt = sa * z0 + sig * u
+        eps_star = (sig / (abar + sig2)) * zt
+        r1 = (eps_star + rng.normal(0.0, ep_std, size=z0.shape)) - u
+        r2 = (eps_star + rng.normal(0.0, ep_std, size=z0.shape)) - u
+        cos = np.sum(r1 * r2, axis=1) / (np.linalg.norm(r1, axis=1) * np.linalg.norm(r2, axis=1))
+        return -cos
+
+    d_real_tr = eval_trained(z_real, 0.05)
+    d_fake_tr = eval_trained(z_fake, 0.35)
+    auc_trained = float(roc_auc_score(y, np.concatenate([d_real_tr, d_fake_tr])))
+
+    # 2. Random-init pair: two independent fan-in linear maps W1, W2 ~ N(0, 1/d)
+    W1 = rng.normal(0.0, 1.0 / np.sqrt(d), size=(d, d))
+    W2 = rng.normal(0.0, 1.0 / np.sqrt(d), size=(d, d))
+
+    def eval_rand(z0):
+        u = rng.normal(0.0, 1.0, size=z0.shape)
+        zt = sa * z0 + sig * u
+        r1 = (zt @ W1.T) - u
+        r2 = (zt @ W2.T) - u
+        cos = np.sum(r1 * r2, axis=1) / (np.linalg.norm(r1, axis=1) * np.linalg.norm(r2, axis=1))
+        return -cos
+
+    d_real_rn = eval_rand(z_real)
+    d_fake_rn = eval_rand(z_fake)
+    auc_rand = float(roc_auc_score(y, np.concatenate([d_real_rn, d_fake_rn])))
+
+    # Theorem 6(c) exact asymptotic formula: -(1 + sig2 + abar * ||z0||^2/d)^(-1)
+    pred_real_rn = float(-1.0 / (1.0 + sig2 + abar * 1.0))
+    pred_fake_rn = float(-1.0 / (1.0 + sig2 + abar * 0.75 ** 2))
+
+    return {
+        "auc_trained_cross_score": round(auc_trained, 4),
+        "auc_random_init_cross_score": round(auc_rand, 4),
+        "delta_mech_sign_reversal": round(auc_trained - auc_rand, 4),
+        "emp_rand_mean_real_fake": [round(float(d_real_rn.mean()), 4), round(float(d_fake_rn.mean()), 4)],
+        "thm6c_pred_rand_real_fake": [round(pred_real_rn, 4), round(pred_fake_rn, 4)],
+        "max_abs_thm6c_error": round(
+            max(abs(float(d_real_rn.mean()) - pred_real_rn), abs(float(d_fake_rn.mean()) - pred_fake_rn)), 4
+        ),
+    }
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     df1 = verify_theorem1_on_real_3750_images()
@@ -467,6 +585,8 @@ def main() -> None:
     df3, gg_check = verify_theorem3_exact_spherical_and_gauss_green()
     df4 = verify_theorem4_minimax_era_shift()
     df4d = verify_theorem4d_openfake_conformal_remedy(n_splits=50)
+    t5 = verify_theorem5_spectral_whiteness()
+    t6 = verify_theorem6_epistemic_disagreement()
 
     df1.to_csv(OUT / "theorem1_real_data_verification.csv", index=False)
     df2.to_csv(OUT / "theorem2_spectral_inversion.csv", index=False)
@@ -501,6 +621,8 @@ def main() -> None:
             "max_spread_real_only_s_perp": round(float(df4["auc_real_only_s_perp"].max() - df4["auc_real_only_s_perp"].min()), 4),
         },
         "theorem4d_openfake_real_world_remedy": df4d.to_dict(orient="records"),
+        "theorem5_spectral_whiteness": t5,
+        "theorem6_epistemic_disagreement": t6,
     }
     (OUT / "theory_summary.json").write_text(json.dumps(summary, indent=2))
     make_figure(df1, df2, df3, df4)

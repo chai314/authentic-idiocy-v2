@@ -969,5 +969,221 @@
     },
     "grade": "C",
     "summary": "Main AUC 0.576 vs dev-sel null zero (0.500, \u0394_mech=+0.076, R\u00b2=0.11)."
+  },
+  {
+    "detector_name": "DIRE-20Step (Full 20-step DDIM)",
+    "paper_ref": "Wang et al., ICCV 2023",
+    "claimed_mechanism": "Full 20-step DDIM inversion + 20-step reconstruction (pixel L1)",
+    "mechanism": {
+      "status": "FAIL",
+      "auc_real": 0.7212368571428571,
+      "auc_real_lo": 0.703975392857143,
+      "auc_real_hi": 0.7375454785714285,
+      "best_null_name": "vae_only",
+      "best_null_auc": 0.7829397142857144,
+      "delta_mech": -0.06170285714285728,
+      "delta_mech_lo": -0.07455204999999991,
+      "delta_mech_hi": -0.04707025714285715,
+      "max_r2_null": 0.5000368380060313,
+      "dev_selected_null_name": "vae_only",
+      "dev_selected_delta_mech": -0.06170285714285728,
+      "dev_selected_delta_lo": -0.07455204999999991,
+      "dev_selected_delta_hi": -0.04707025714285715,
+      "min_p_holm": 3.5544830164637656e-17,
+      "residualized_auc": 0.5610125714285714,
+      "residualized_auc_lo": 0.5432032642857143,
+      "residualized_auc_hi": 0.5790825285714286,
+      "residualized_dev_oriented_auc": 0.5610125714285714,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "vae_only",
+          "sign_used": 1.0,
+          "auc_null": 0.7829397142857144,
+          "auc_null_lo": 0.7673529499999999,
+          "auc_null_hi": 0.7971981,
+          "diff_real_minus_null": -0.06170285714285728,
+          "diff_lo": -0.07455204999999991,
+          "diff_hi": -0.04707025714285715,
+          "se_diff": 0.007322274704881405,
+          "p_raw_two_sided": 3.5544830164637656e-17,
+          "p_holm_two_sided": 3.5544830164637656e-17,
+          "r2_with_real": 0.5000368380060313
+        }
+      ]
+    },
+    "provenance": {
+      "status": "FAIL",
+      "auc_raw": null,
+      "auc_jpeg96": 0.7212368571428571,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.5011770623742454,
+      "auc_holdout_size_matched": 0.5554641280518935,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 0,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 3,
+      "era_inversion": false,
+      "min_gen_auc": 0.3558581560283688,
+      "max_gen_auc": 0.7684719999999999
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.041,
+      "ood_fpr_large_reals": 0.04477611940298507,
+      "fpr_inflation_ratio": 0.8955223880597014
+    },
+    "grade": "F",
+    "summary": "Main AUC 0.721 vs dev-sel null vae_only (0.783, \u0394_mech=-0.062, R\u00b2=0.50)."
+  },
+  {
+    "detector_name": "SpecCross-SDXL (Raw, Thms 5-6)",
+    "paper_ref": "Ours (Theorems 5-6)",
+    "claimed_mechanism": "Native 1024px 2D-FFT score-residual slope + same-VAE cross-backbone disagreement",
+    "mechanism": {
+      "status": "PARTIAL",
+      "auc_real": 0.5870645714285714,
+      "auc_real_lo": 0.5700391071428571,
+      "auc_real_hi": 0.6052142857142857,
+      "best_null_name": "random_init",
+      "best_null_auc": 0.4500008571428572,
+      "delta_mech": 0.13706371428571418,
+      "delta_mech_lo": 0.10998630714285719,
+      "delta_mech_hi": 0.15957010000000002,
+      "max_r2_null": 0.015144306174705862,
+      "dev_selected_null_name": "random_init",
+      "dev_selected_delta_mech": 0.13706371428571418,
+      "dev_selected_delta_lo": 0.10998630714285719,
+      "dev_selected_delta_hi": 0.15957010000000002,
+      "min_p_holm": 1.2868615271077013e-28,
+      "residualized_auc": 0.5929908571428572,
+      "residualized_auc_lo": 0.5749444642857143,
+      "residualized_auc_hi": 0.6099184714285714,
+      "residualized_dev_oriented_auc": 0.5929908571428572,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.4500008571428572,
+          "auc_null_lo": 0.4313955,
+          "auc_null_hi": 0.4691626142857142,
+          "diff_real_minus_null": 0.13706371428571418,
+          "diff_lo": 0.10998630714285719,
+          "diff_hi": 0.15957010000000002,
+          "se_diff": 0.01235062028127032,
+          "p_raw_two_sided": 1.2868615271077013e-28,
+          "p_holm_two_sided": 1.2868615271077013e-28,
+          "r2_with_real": 0.015144306174705862
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.5870645714285714,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.7900945674044264,
+      "auc_holdout_size_matched": 0.8352923511216555,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.291196,
+      "max_gen_auc": 0.9498066666666667
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.011,
+      "ood_fpr_large_reals": 0.008955223880597015,
+      "fpr_inflation_ratio": 0.1791044776119403
+    },
+    "grade": "C",
+    "summary": "Main AUC 0.587 vs dev-sel null random_init (0.450, \u0394_mech=+0.137, R\u00b2=0.02)."
+  },
+  {
+    "detector_name": "SpecCross-SDXL (S_perp, Thms 4-6)",
+    "paper_ref": "Ours (Theorems 4-6)",
+    "claimed_mechanism": "Real-only null-residualized native 1024px SpecCross-SDXL",
+    "mechanism": {
+      "status": "PARTIAL",
+      "auc_real": 0.5929908571428572,
+      "auc_real_lo": 0.5749444642857143,
+      "auc_real_hi": 0.6099184714285714,
+      "best_null_name": "random_init",
+      "best_null_auc": 0.4500008571428572,
+      "delta_mech": 0.14298999999999995,
+      "delta_mech_lo": 0.11189551428571427,
+      "delta_mech_hi": 0.16814068571428575,
+      "max_r2_null": 0.007054256447528169,
+      "dev_selected_null_name": "random_init",
+      "dev_selected_delta_mech": 0.14298999999999995,
+      "dev_selected_delta_lo": 0.11189551428571427,
+      "dev_selected_delta_hi": 0.16814068571428575,
+      "min_p_holm": 6.121080599778395e-25,
+      "residualized_auc": 0.5929908571428572,
+      "residualized_auc_lo": 0.5749444642857143,
+      "residualized_auc_hi": 0.6099184714285714,
+      "residualized_dev_oriented_auc": 0.5929908571428572,
+      "residualized_mode": "disjoint_calib",
+      "comparisons": [
+        {
+          "null_name": "random_init",
+          "sign_used": 1.0,
+          "auc_null": 0.4500008571428572,
+          "auc_null_lo": 0.4313955,
+          "auc_null_hi": 0.4691626142857142,
+          "diff_real_minus_null": 0.14298999999999995,
+          "diff_lo": 0.11189551428571427,
+          "diff_hi": 0.16814068571428575,
+          "se_diff": 0.013864312184343046,
+          "p_raw_two_sided": 6.121080599778395e-25,
+          "p_holm_two_sided": 6.121080599778395e-25,
+          "r2_with_real": 0.007054256447528169
+        }
+      ]
+    },
+    "provenance": {
+      "status": "PASS",
+      "auc_raw": null,
+      "auc_jpeg96": 0.5929908571428572,
+      "auc_res256": null,
+      "delta_fmt": null,
+      "auc_holdout_pooled": 0.8169557344064386,
+      "auc_holdout_size_matched": 0.8590197903840957,
+      "delta_size": null
+    },
+    "direction": {
+      "status": "FAIL",
+      "n_gens_main": 7,
+      "n_inverted_main": 2,
+      "n_gens_holdout": 10,
+      "n_inverted_holdout": 0,
+      "era_inversion": false,
+      "min_gen_auc": 0.324866,
+      "max_gen_auc": 0.9574866666666666
+    },
+    "calibration": {
+      "status": "PASS",
+      "target_fpr": 0.05,
+      "ood_fpr_pooled": 0.013,
+      "ood_fpr_large_reals": 0.011940298507462687,
+      "fpr_inflation_ratio": 0.23880597014925373
+    },
+    "grade": "C",
+    "summary": "Main AUC 0.593 vs dev-sel null random_init (0.450, \u0394_mech=+0.143, R\u00b2=0.01)."
   }
 ]

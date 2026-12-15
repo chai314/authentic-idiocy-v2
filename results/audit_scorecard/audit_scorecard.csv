@@ -10,3 +10,6 @@ RIGID (DINOv2-Base),"He et al., 2024",D,0.772,none,,,,,,,NA,0.522,,FAIL,False,PA
 "LaRE²-Step (Latent, t=0.05)","Luo et al., CVPR 2024 family",C,0.564,zero,0.507,0.057,1.63e-14,0.083,0.549,0.549,PARTIAL,0.729,,PASS,False,FAIL,0.048,PASS
 "ExactScore Laplacian (Thm 3, s=8)",Ours (Theorem 3),C,0.553,random_init,0.518,0.035,1.26e-08,0.002,0.556,0.556,PARTIAL,0.719,,PASS,False,FAIL,0.054,PASS
 "ExactScore DSM/ELBO (Thm 3, s=8)",Ours (Theorem 3),C,0.576,zero,0.5,0.076,5.25e-21,0.109,0.556,0.556,PARTIAL,0.71,,PASS,False,FAIL,0.063,PASS
+DIRE-20Step (Full 20-step DDIM),"Wang et al., ICCV 2023",F,0.721,vae_only,0.783,-0.062,3.55e-17,0.5,0.561,0.561,FAIL,0.555,,FAIL,False,FAIL,0.045,PASS
+"SpecCross-SDXL (Raw, Thms 5-6)",Ours (Theorems 5-6),C,0.587,random_init,0.45,0.137,1.29e-28,0.015,0.593,0.593,PARTIAL,0.835,,PASS,False,FAIL,0.009,PASS
+"SpecCross-SDXL (S_perp, Thms 4-6)",Ours (Theorems 4-6),C,0.593,random_init,0.45,0.143,6.12e-25,0.007,0.593,0.593,PARTIAL,0.859,,PASS,False,FAIL,0.012,PASS

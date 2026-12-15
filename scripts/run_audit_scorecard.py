@@ -618,6 +618,44 @@ def main() -> None:
             cards.append(c_elbo)
         break
 
+    ddim20_real = f"ddim20-dire__jpeg96{stag}"
+    if _store_exists(ddim20_real) and _store_exists(f"ddim20-vae-only__jpeg96{stag}"):
+        c_d20 = _audit_suite_family(
+            detector_name="DIRE-20Step (Full 20-step DDIM)",
+            paper_ref="Wang et al., ICCV 2023",
+            claimed_mechanism="Full 20-step DDIM inversion + 20-step reconstruction (pixel L1)",
+            real_key=ddim20_real,
+            null_keys={"vae_only": f"ddim20-vae-only__jpeg96{stag}"},
+            holdout_key=f"{ddim20_real}__holdout",
+        )
+        if c_d20:
+            cards.append(c_d20)
+
+    sc_real = f"speccross-sdxl-real__jpeg96{stag}"
+    sc_rand = f"speccross-sdxl-rand__jpeg96{stag}"
+    if _store_exists(sc_real) and _store_exists(sc_rand):
+        c_sc_raw = _audit_suite_family(
+            detector_name="SpecCross-SDXL (Raw, Thms 5-6)",
+            paper_ref="Ours (Theorems 5-6)",
+            claimed_mechanism="Native 1024px 2D-FFT score-residual slope + same-VAE cross-backbone disagreement",
+            real_key=sc_real,
+            null_keys={"random_init": sc_rand},
+            holdout_key=f"{sc_real}__holdout",
+        )
+        if c_sc_raw:
+            cards.append(c_sc_raw)
+        c_sc_perp = _audit_suite_family(
+            detector_name="SpecCross-SDXL (S_perp, Thms 4-6)",
+            paper_ref="Ours (Theorems 4-6)",
+            claimed_mechanism="Real-only null-residualized native 1024px SpecCross-SDXL",
+            real_key=sc_real,
+            null_keys={"random_init": sc_rand},
+            col="score_perp",
+            holdout_key=f"{sc_real}__holdout",
+        )
+        if c_sc_perp:
+            cards.append(c_sc_perp)
+
     save_audit_cards(cards, OUT)
     print(cards_to_markdown(cards))
 
