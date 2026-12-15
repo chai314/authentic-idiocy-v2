@@ -1,0 +1,14 @@
+{
+  "detector": "speccross-sdxl-real",
+  "regime": "jpeg96",
+  "models": [
+    "stabilityai/stable-diffusion-xl-base-1.0",
+    "stabilityai/sdxl-turbo"
+  ],
+  "resolution": 1024,
+  "time_fracs": [
+    0.02,
+    0.2
+  ],
+  "s": 1
+}

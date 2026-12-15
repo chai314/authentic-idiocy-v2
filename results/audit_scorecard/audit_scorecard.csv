@@ -1,15 +1,15 @@
 detector,paper,grade,auc_main,best_null,auc_best_null,delta_mech_dev_sel,p_holm,r2_null,auc_resid,auc_resid_dev_oriented,axis1_mech,auc_holdout_matched,delta_size,axis2_prov,era_inversion,axis3_dir,ood_fpr_large,axis4_calib
-Manifold-Bias (SD v1.4),"Brokman et al., ICLR 2025",F,0.718,random_init_s2,0.774,-0.056,3.72e-31,0.933,0.406,0.594,FAIL,0.401,,FAIL,True,FAIL,0.076,PASS
+Manifold-Bias (SD v1.4),"Brokman et al., ICLR 2025",F,0.718,random_init_s2,0.774,-0.056,3.72e-31,0.933,0.406,0.594,FAIL,0.401,-0.09,FAIL,True,FAIL,0.076,PASS
 Manifold-Bias (SD 2.0-base),"Brokman et al., ICLR 2025",D,0.723,zero,0.777,-0.053,6.73e-39,0.834,0.353,0.647,FAIL,,,NA,False,PASS,,NA
-RIGID (DINOv2-Large),"He et al., 2024",D,0.833,none,,,,,,,NA,0.536,,FAIL,False,PASS,0.35,FAIL
-RIGID (DINOv2-Base),"He et al., 2024",D,0.772,none,,,,,,,NA,0.522,,FAIL,False,PASS,0.332,FAIL
-"CLIP Probe (trained, all-7)",Ojha et al. / Ours,D,0.978,none,,,,,,,NA,0.511,,FAIL,False,PASS,0.9,FAIL
-"AEROBLADE (SD1.4 VAE, o=1)","Ricker et al., CVPR 2024",A,0.904,jpeg_roundtrip,0.722,0.182,2.02e-181,0.462,0.781,0.781,PASS,0.622,,PARTIAL,False,PASS,0.063,PASS
-"DID (SD1.4 VAE, o=2)","DID, 2026",A,0.913,jpeg_roundtrip,0.722,0.191,0.0,0.304,0.809,0.809,PASS,0.655,,PASS,False,PASS,0.06,PASS
-"DIRE-Step (Pixel, t=0.05)",Wang et al. / LaRE² family,F,0.715,vae_only,0.795,-0.08,2.5e-193,0.976,0.222,0.778,FAIL,0.502,,FAIL,False,FAIL,0.128,PARTIAL
-"LaRE²-Step (Latent, t=0.05)","Luo et al., CVPR 2024 family",C,0.564,zero,0.507,0.057,1.63e-14,0.083,0.549,0.549,PARTIAL,0.729,,PASS,False,FAIL,0.048,PASS
-"ExactScore Laplacian (Thm 3, s=8)",Ours (Theorem 3),C,0.553,random_init,0.518,0.035,1.26e-08,0.002,0.556,0.556,PARTIAL,0.719,,PASS,False,FAIL,0.054,PASS
-"ExactScore DSM/ELBO (Thm 3, s=8)",Ours (Theorem 3),C,0.576,zero,0.5,0.076,5.25e-21,0.109,0.556,0.556,PARTIAL,0.71,,PASS,False,FAIL,0.063,PASS
-DIRE-20Step (Full 20-step DDIM),"Wang et al., ICCV 2023",F,0.721,vae_only,0.783,-0.062,3.55e-17,0.5,0.561,0.561,FAIL,0.555,,FAIL,False,FAIL,0.045,PASS
-"SpecCross-SDXL (Raw, Thms 5-6)",Ours (Theorems 5-6),C,0.587,random_init,0.45,0.137,1.29e-28,0.015,0.593,0.593,PARTIAL,0.835,,PASS,False,FAIL,0.009,PASS
-"SpecCross-SDXL (S_perp, Thms 4-6)",Ours (Theorems 4-6),C,0.593,random_init,0.45,0.143,6.12e-25,0.007,0.593,0.593,PARTIAL,0.859,,PASS,False,FAIL,0.012,PASS
+RIGID (DINOv2-Large),"He et al., 2024",D,0.833,none,,,,,,,NA,0.536,0.237,FAIL,False,PASS,0.35,FAIL
+RIGID (DINOv2-Base),"He et al., 2024",D,0.772,none,,,,,,,NA,0.522,0.222,FAIL,False,PASS,0.332,FAIL
+"CLIP Probe (trained, all-7)",Ojha et al. / Ours,D,0.978,none,,,,,,,NA,0.511,0.301,FAIL,False,PASS,0.9,FAIL
+"AEROBLADE (SD1.4 VAE, o=1)","Ricker et al., CVPR 2024",A,0.904,jpeg_roundtrip,0.722,0.182,2.02e-181,0.462,0.781,0.781,PASS,0.622,0.014,PARTIAL,False,PASS,0.063,PASS
+"DID (SD1.4 VAE, o=2)","DID, 2026",A,0.913,jpeg_roundtrip,0.722,0.191,0.0,0.304,0.809,0.809,PASS,0.655,0.017,PASS,False,PASS,0.06,PASS
+"DIRE-Step (Pixel, t=0.05)",Wang et al. / LaRE² family,F,0.715,vae_only,0.795,-0.08,2.5e-193,0.976,0.222,0.778,FAIL,0.502,0.045,FAIL,False,FAIL,0.128,PARTIAL
+"LaRE²-Step (Latent, t=0.05)","Luo et al., CVPR 2024 family",C,0.564,zero,0.507,0.057,1.63e-14,0.083,0.549,0.549,PARTIAL,0.729,0.052,PASS,False,FAIL,0.048,PASS
+"ExactScore Laplacian (Thm 3, s=8)",Ours (Theorem 3),C,0.553,random_init,0.518,0.035,1.26e-08,0.002,0.556,0.556,PARTIAL,0.719,0.056,PASS,False,FAIL,0.054,PASS
+"ExactScore DSM/ELBO (Thm 3, s=8)",Ours (Theorem 3),C,0.576,zero,0.5,0.076,5.25e-21,0.109,0.556,0.556,PARTIAL,0.71,0.058,PASS,False,FAIL,0.063,PASS
+LDM-DIRE-20Step (SD1.4 scalar L1),Wang et al. (LDM zero-shot),F,0.721,vae_only,0.783,-0.062,3.55e-17,0.5,0.561,0.561,FAIL,0.555,-0.055,FAIL,False,FAIL,0.045,PASS
+"SpecCross-SDXL (Raw, Thms 5-6)",Ours (Theorems 5-6),C,0.587,random_init,0.45,0.137,1.29e-28,0.015,0.593,0.593,PARTIAL,0.835,-0.045,PASS,False,FAIL,0.009,PASS
+"SpecCross-SDXL (S_perp, Thms 4-6)",Ours (Theorems 4-6),C,0.593,random_init,0.45,0.143,6.12e-25,0.007,0.593,0.593,PARTIAL,0.859,-0.042,PASS,False,FAIL,0.012,PASS

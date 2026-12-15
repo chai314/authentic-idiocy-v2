@@ -223,6 +223,7 @@ def test_manifold_aggregation_is_official_formula():
 
 
 def test_manifold_shared_noise_cache():
+    pytest.importorskip("diffusers")
     from authidiocy.detectors.manifold import ManifoldCriterion
 
     det = ManifoldCriterion(model_id="tiny", s=4, resolution=16, device="cpu",

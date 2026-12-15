@@ -1,0 +1,11 @@
+{
+  "detector": "speccross-sdxl-rand",
+  "regime": "jpeg96",
+  "unet_mode": "random_init",
+  "resolution": 1024,
+  "time_fracs": [
+    0.02,
+    0.2
+  ],
+  "s": 1
+}

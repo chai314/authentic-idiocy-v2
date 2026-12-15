@@ -54,7 +54,15 @@ OUT = ROOT / "results" / "audit_scorecard"
 
 MAIN_MANIFEST = pd.read_csv(ROOT / "manifests" / "main.csv").set_index("id")
 HOLDOUT_PATH = ROOT / "manifests" / "holdout.csv"
-HOLDOUT_MANIFEST = pd.read_csv(HOLDOUT_PATH).set_index("id") if HOLDOUT_PATH.exists() else None
+if HOLDOUT_PATH.exists():
+    _h = pd.read_csv(HOLDOUT_PATH)
+    _tp = ROOT / "manifests" / "train_pool.csv"
+    if _tp.exists() and "sha1" in _h.columns:
+        _train_sha = set(pd.read_csv(_tp)["sha1"])
+        _h = _h[~_h["sha1"].isin(_train_sha)]
+    HOLDOUT_MANIFEST = _h.set_index("id")
+else:
+    HOLDOUT_MANIFEST = None
 
 
 def _store_exists(run_key: str) -> bool:
@@ -621,9 +629,9 @@ def main() -> None:
     ddim20_real = f"ddim20-dire__jpeg96{stag}"
     if _store_exists(ddim20_real) and _store_exists(f"ddim20-vae-only__jpeg96{stag}"):
         c_d20 = _audit_suite_family(
-            detector_name="DIRE-20Step (Full 20-step DDIM)",
-            paper_ref="Wang et al., ICCV 2023",
-            claimed_mechanism="Full 20-step DDIM inversion + 20-step reconstruction (pixel L1)",
+            detector_name="LDM-DIRE-20Step (SD1.4 scalar L1)",
+            paper_ref="Wang et al. (LDM zero-shot)",
+            claimed_mechanism="Zero-shot 20-step SD1.4 latent DDIM inversion + recon (scalar pixel L1)",
             real_key=ddim20_real,
             null_keys={"vae_only": f"ddim20-vae-only__jpeg96{stag}"},
             holdout_key=f"{ddim20_real}__holdout",

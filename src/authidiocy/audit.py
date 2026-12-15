@@ -534,6 +534,7 @@ def run_provenance_audit(
         delta_fmt=delta_fmt,
         auc_holdout_pooled=auc_holdout_pooled,
         auc_holdout_size_matched=auc_holdout_size_matched,
+        delta_size=delta_size,
     )
 
 
@@ -769,12 +770,13 @@ def cards_to_markdown(cards: list[AuditCard]) -> str:
             if pd.notna(r["ood_fpr_large"])
             else "—"
         )
+        _badge = {"PASS": "P", "PARTIAL": "~", "FAIL": "F", "NA": "N"}
         axes = "/".join(
             [
-                c.mechanism.status[0],
-                c.provenance.status[0],
-                c.direction.status[0],
-                c.calibration.status[0],
+                _badge.get(c.mechanism.status, "?"),
+                _badge.get(c.provenance.status, "?"),
+                _badge.get(c.direction.status, "?"),
+                _badge.get(c.calibration.status, "?"),
             ]
         )
         auc_str = f"{r['auc_main']:.3f}" if pd.notna(r["auc_main"]) else "—"

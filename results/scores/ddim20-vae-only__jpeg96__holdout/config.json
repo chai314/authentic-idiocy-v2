@@ -1,0 +1,7 @@
+{
+  "detector": "ddim20-vae-only",
+  "regime": "jpeg96",
+  "split": "holdout",
+  "model": "CompVis/stable-diffusion-v1-4",
+  "metric": "-vae_l1"
+}

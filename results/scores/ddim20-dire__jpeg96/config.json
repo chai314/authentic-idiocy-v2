@@ -1,0 +1,7 @@
+{
+  "detector": "ddim20-dire",
+  "regime": "jpeg96",
+  "model": "CompVis/stable-diffusion-v1-4",
+  "num_steps": 20,
+  "metric": "-ddim20_pix_l1"
+}
