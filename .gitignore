@@ -22,3 +22,4 @@ official/
 # local Claude Code state
 .claude/
 dist/
+papers_ref/
