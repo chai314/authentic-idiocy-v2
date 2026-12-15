@@ -1,0 +1,24 @@
+{
+  "title": "Sanity Checks for Training-Free Diffusion Detectors: Null-Operator Auditing, Spectral Confounding, and Exact Score Geometry (Code, Proofs, and 11-Detector GPU Audit Artifacts)",
+  "description": "<p>Official reproducible code, mathematical proofs, 15 GPU score stores (Tiny-GenImage jpeg96 n=3,750 and 2024-2026 OpenFake n=1,985 across 10 modern generators), and TMLR manuscript for <em>Sanity Checks for Training-Free Diffusion Detectors: Null-Operator Auditing, Spectral Confounding, and Exact Score Geometry</em>.</p><p>Audits 11 detectors (Brokman et al. ICLR 2025 on SD v1.4 and SD 2.0-base, single-step pixel DIRE, latent LaRE2-Step, AEROBLADE CVPR 2024, DID 2026, RIGID DINOv2-Large/Base, CLIP Linear Probe, and ExactScore Spherical Antithetic Hutchinson-Laplacian &amp; DSM/ELBO) against structure-matched null operators with deterministic CI verification (210/210 result files verified to 1e-6).</p>",
+  "upload_type": "software",
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "AI-generated image detection",
+    "diffusion models",
+    "null-operator audit",
+    "score-based generative models",
+    "Hutchinson estimator",
+    "conformal prediction",
+    "media forensics",
+    "reproducibility"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/chai314/authentic-idiocy-v2",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

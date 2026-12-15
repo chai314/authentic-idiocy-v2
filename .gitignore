@@ -21,3 +21,4 @@ official/
 
 # local Claude Code state
 .claude/
+dist/
