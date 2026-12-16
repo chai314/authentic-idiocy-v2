@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "authidiocy"
-version = "2.0.0a2"
-description = "Sanity Checks for Training-Free Diffusion Detectors: null-operator auditing, spectral confounding theory, and exact score geometry"
+version = "2.1.0"
+description = "Sanity Checks for Training-Free Diffusion Detectors"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
@@ -27,7 +27,6 @@ dependencies = [
 [project.optional-dependencies]
 gpu = ["diffusers>=0.30", "accelerate", "peft>=0.11"]
 lpips = ["lpips"]
-app = ["gradio>=4.44"]
 dev = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]
