@@ -1,0 +1,638 @@
+\documentclass[10pt]{article}
+
+% Use \usepackage[preprint]{tmlr} for anonymous OpenReview submission,
+% \usepackage[preprint]{tmlr} for Zenodo / arXiv preprint,
+% or \usepackage[accepted]{tmlr} for camera-ready.
+\usepackage{tmlr}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\AUC}{\mathrm{AUC}}
+\newcommand{\FPR}{\mathrm{FPR}}
+
+\title{Sanity Checks for Training-Free Diffusion Detectors}
+
+\author{\name YOUR FULL NAME \email YOUR_EMAIL@example.com \\
+\addr YOUR AFFILIATION (e.g., Independent Researcher / University Name, City, India)
+% Optional co-author block (uncomment if needed):
+% \AND
+% \name COAUTHOR FULL NAME \email COAUTHOR_EMAIL@example.com \\
+% \addr COAUTHOR AFFILIATION
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Training-free AI-generated image detectors are widely thought to generalize across unseen generators because they probe learned geometric properties of pretrained diffusion models, autoencoders, or vision encoders.
+We test this assumption directly by replacing each detector's claimed learned network with a structure-matched null operator---such as an all-zero UNet, a randomly initialized network, a plain autoencoder without diffusion, or a Gaussian blur---and auditing 12 detectors across 3,750 format-controlled GenImage test images and 1,985 deduplicated images from 10 modern 2024--2026 OpenFake generators.
+Several prominent diffusion detectors perform strictly worse with their pretrained UNet than without it: on \citet{brokman2025manifold}, setting the UNet to zero or random weights outperforms the real UNet on both Stable Diffusion v1.4 and v2.0-base, and on zero-shot latent-diffusion DIRE, removing the UNet entirely beats both 1-step and 20-step DDIM reconstruction in aggregate.
+Every detector that fails this null-operator check collapses or inverts on size-matched 2024--2026 generators.
+We explain these failures mathematically---showing how non-homogeneous pixel decoding collapses score-curvature probes to a fixed blank-image anchor, and when reconstruction or perturbation detectors reduce to high-frequency blur probes---and show how to fix them.
+Moving score-divergence estimation into native latent space with spherical antithetic sampling removes both the blank-anchor bias and variance blow-up, rescuing score-geometry detection from $0.401$ to $0.719$ AUROC on modern generators, where latent score detectors rank top-3 with near-nominal 5\% false-positive rates.
+Finally, we prove that regressing out nuisance covariates and applying Mondrian conformal calibration using unlabeled real photographs alone cuts out-of-distribution false-positive rates from 35--90\% down to roughly 5\% while improving AUROC, without seeing a single fake image.
+\end{abstract}
+
+\begin{center}
+\small
+\textbf{Code \& Artifacts:} \url{https://github.com/chai314/authentic-idiocy-v2} \quad | \quad
+\textbf{Zenodo Archive:} \texttt{DOI: 10.5281/zenodo.XXXXXXX} % <-- replace after minting Zenodo DOI
+\end{center}
+
+%==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Supervised detectors for AI-generated images often achieve near-perfect accuracy on the generators they were trained on, only to fail as soon as a new generator family appears \citep{ojha2023towards}.
+To avoid this brittleness, a growing line of work proposes \emph{training-free} detectors that score an image using an intrinsic geometric property of a pretrained generative or vision model: the local curvature and bias of a diffusion model's score field \citep{brokman2025manifold}, the reconstruction error of a latent autoencoder \citep{ricker2024aeroblade,did2026difference}, the error after diffusion inversion and denoising \citep{wang2023dire,luo2024lare2}, or the stability of self-supervised features under pixel noise \citep{he2024rigid}.
+Because these methods never train on fake images, strong AUROC on benchmarks such as GenImage \citep{zhu2023genimage} is usually taken as evidence that the hypothesized geometric mechanism separates real photographs from synthetic images.
+
+Prior work has shown that benchmark accuracy can be inflated by JPEG compression and resolution mismatches \citep{grommelt2024fake}.
+Yet even after controlling for image format and resolution, a more basic question remains largely unasked: \emph{when a training-free detector scores well, is its score actually produced by the claimed learned model, or by a non-learned shortcut hidden inside its wrapper?}
+In explainability, \citet{adebayo2018sanity} showed that randomizing a neural network's weights immediately separates genuine saliency methods from simple edge detectors.
+An analogous falsification test has been missing for training-free image forensics.
+
+In this paper, we introduce a four-axis null-operator audit for training-free detectors and apply it to 12 detectors across 3,750 format-controlled (\texttt{jpeg96}) Tiny-GenImage test images and 1,985 deduplicated images spanning 10 modern 2024--2026 generators from OpenFake \citep{livernoche2025openfake}.
+Rather than treating all detectors as equally broken, the audit cleanly distinguishes genuine mechanisms from architectural artifacts---and accurately predicts which detectors survive the shift to 2024--2026 generators.
+Our study develops four connected findings:
+
+\begin{enumerate}
+  \item \textbf{A null-operator audit separates genuine mechanisms from shortcuts (Section~\ref{sec:audit}).} By replacing each detector's claimed learned component with structure-matched null operators under strict \texttt{calib}/\texttt{dev}/\texttt{test} split discipline, we test whether the learned model adds real discriminative signal beyond its wrapper, whether that signal survives format and resolution matching, whether its direction stays consistent across generators, and whether a 5\% false-positive threshold transfers out of distribution.
+  \item \textbf{Pixel-decoded diffusion detectors fail the audit and invert out of distribution (Sections~\ref{sec:brokman} and~\ref{sec:exp}).} In \citet{brokman2025manifold}, replacing the pretrained UNet with an all-zero or randomly initialized UNet significantly \emph{improves} AUROC on both Stable Diffusion v1.4 and v2.0-base. We trace this to a non-homogeneous decoding step ($\mathrm{VAE.decode}\!\to\!\mathrm{CLIP}$) that collapses the zero-UNet score to a fixed blank-image anchor, while the real UNet's off-manifold restoring force pulls real photographs in the wrong direction. A similar aggregate failure occurs in zero-shot latent-diffusion DIRE: removing the UNet entirely (\texttt{vae\_only}) beats both 1-step and 20-step DDIM pixel reconstruction on GenImage.
+  \item \textbf{Autoencoder detectors succeed via matched-decoder fingerprinting but reduce to blur on unseen decoders (Sections~\ref{sec:spectral} and~\ref{sec:exp}).} AEROBLADE and DID pass the aggregate audit with Grade~A because the Stable Diffusion VAE strongly fingerprints images generated by matched latent diffusion models. On all four unseen-decoder GenImage generators, however, a zero-parameter Gaussian blur outperforms both methods. We formalize this split through distribution-free tube bounds and a spectral Hanson--Wright analysis, and show that RIGID probes local tangential-Jacobian energy.
+  \item \textbf{Native latent score geometry and real-only conformal calibration fix both failures (Sections~\ref{sec:remedy_theory} and~\ref{sec:exp}).} Removing pixel decoding and computing score divergence in native latent space via spherical antithetic sampling yields an estimator unbiased at every finite radius with orders-of-magnitude lower variance. On size-matched 2024--2026 OpenFake, rankings invert: while audit-failing detectors and legacy leaders drop near chance, latent score detectors (\texttt{LaRE$^2$-Step} and our \texttt{ExactScore} estimators) rank top-3 across all 10 modern generators with roughly 5\% false-positive rates. For confounded detectors, we prove that real-only residualization paired with Mondrian split-conformal calibration restores 5\% false-positive control and lifts AUROC without requiring any fake training images.
+\end{enumerate}
+
+%==============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Training-free diffusion and foundation-model detectors.}
+A central approach to training-free detection measures how easily a pretrained generative model reconstructs an input image.
+\citet{wang2023dire} introduced DIRE, which applies DDIM inversion and denoising and feeds the pixel-space reconstruction residual $|x - \hat{x}|$ into a supervised ResNet-50 classifier; \citet{luo2024lare2} moved single-step reconstruction into latent space (LaRE$^2$), pairing latent error maps with a trained refinement head.
+\citet{ricker2024aeroblade} simplified this further in AEROBLADE by dropping the diffusion UNet altogether and measuring single-pass latent autoencoder reconstruction error with LPIPS VGG layer-2 distance \citep{zhang2018unreasonable}; \citet{did2026difference} extended this idea to second-order differencing (DID).
+Taking a geometric perspective, \citet{brokman2025manifold} proposed a zero-shot score-manifold criterion combining local bias, gradient, and curvature of a pretrained Stable Diffusion UNet \citep{rombach2022high} evaluated after decoding perturbations into CLIP space \citep{radford2021learning}.
+Outside diffusion models, \citet{he2024rigid} proposed RIGID using DINOv2 \citep{oquab2024dinov2} cosine stability under pixel noise, while \citet{cozzolino2024zero} studied zero-shot lossless coding-cost minus entropy gaps ($\mathrm{NLL} - H$).
+Frozen CLIP linear probes \citep{ojha2023towards} remain a standard supervised reference.
+
+\paragraph{Benchmark confounding and model sanity checks.}
+\citet{grommelt2024fake} showed that standard benchmarks such as GenImage \citep{zhu2023genimage} suffer from severe JPEG-format and image-size confounders, motivating standardized \texttt{jpeg96} preprocessing.
+Newer benchmarks such as OpenFake \citep{livernoche2025openfake} cover 2024--2026 proprietary and open generators, though their real-image pools still mix small legacy photographs with high-resolution imagery.
+Our work complements dataset-level bias checks with \emph{operator-level falsification} in the spirit of \citet{adebayo2018sanity}, and connects deconfounding to finite-sample split-conformal calibration \citep{vovk2005algorithmic}.
+
+%==============================================================================
+\section{Auditing Training-Free Detectors with Null Operators}
+\label{sec:audit}
+
+Any training-free scalar detector can be written as $S(x; \mathcal{T}_\theta, \phi)$, combining a claimed learned operator $\mathcal{T}_\theta$ (such as a pretrained diffusion UNet or latent autoencoder) with a surrounding wrapper or distance metric $\phi$ (such as $\mathrm{VAE.decode}\!\to\!\mathrm{CLIP}$ or LPIPS).
+To test whether $S$ truly relies on $\mathcal{T}_\theta$ rather than on $\phi$ or on dataset artifacts, we evaluate every detector along four axes using strictly disjoint data splits: a real-only calibration split $\mathcal{D}_{\mathrm{cal}}$ ($n=500$) for thresholds and nuisance regression, a development split $\mathcal{D}_{\mathrm{dev}}$ ($n=750$) for choosing score orientation and selecting the strongest null baseline, and a held-out test split $\mathcal{D}_{\mathrm{test}}$ ($n=3{,}750$) used exclusively for final reporting.
+
+\paragraph{Axis 1: Mechanism attribution.}
+We replace $\mathcal{T}_\theta$ with a family of structure-matched null operators $\mathcal{N} = \{\mathcal{T}_0^{(1)}, \dots, \mathcal{T}_0^{(K)}\}$ that keep the wrapper $\phi$ and input/output dimensions fixed.
+For diffusion UNet detectors, $\mathcal{N}$ includes the all-zero operator \texttt{zero} ($\epsilon_\theta \equiv 0$), the identity noise echo \texttt{echo} ($\epsilon_\theta(z_t) = \epsilon$), multi-seed freshly initialized UNet weights \texttt{random\_init}, and \texttt{vae\_only} (bypassing noising and the UNet entirely).
+For autoencoder reconstruction detectors, $\mathcal{N}$ includes a randomly initialized VAE (\texttt{random\_init\_vae}) alongside non-learned spatial bottlenecks: \texttt{gaussian\_blur} ($\sigma=1.5$), \texttt{bicubic\_8x} (matching the $8\times$ latent downsampling factor), and \texttt{jpeg\_roundtrip} ($q=75$).
+
+To avoid winner's-curse bias from picking the best null on the test set, we select $k^* = \arg\max_{k \in \mathcal{N}} \AUC_{\mathrm{dev}}(S_0^{(k)})$ on $\mathcal{D}_{\mathrm{dev}}$ and report three quantities on $\mathcal{D}_{\mathrm{test}}$:
+the paired mechanism gain $\Delta_{\mathrm{mech}} = \AUC_{\mathrm{test}}(S) - \AUC_{\mathrm{test}}(S_0^{(k^*)})$ with its Holm--Bonferroni family-wise corrected two-sided $p$-value $p_{\mathrm{Holm}}$ \citep{holm1979simple};
+the maximum null variance explained $R^2_{\mathrm{null}} = \max_k R^2(S, S_0^{(k)})$;
+and the real-only null-residualized AUROC $\AUC_{\mathrm{test}}(S_\perp)$, where $S_\perp(x) = S(x) - \hat{\beta}^\top \mathbf{n}(x)$ removes linear dependence on the null scores using weights fitted strictly on real images $\mathcal{D}_{\mathrm{cal}}$ (Section~\ref{sec:conformal_theory}).
+A detector fails Axis~1 whenever $\Delta_{\mathrm{mech}} \le 0$ or $p_{\mathrm{Holm}} \ge 0.05$.
+
+\paragraph{Axis 2: Format and size invariance.}
+We check how much a detector's performance changes under unified JPEG standardization (\texttt{raw} vs.\ \texttt{jpeg96}) and evaluate out-of-distribution (OOD) generalization on 2024--2026 OpenFake when real photographs are restricted to high resolutions ($\ge 1024$\,px) matching modern generator outputs.
+
+\paragraph{Axis 3: Direction stability.}
+A reliable training-free detector should keep a consistent sign ($\AUC > 0.50$) across individual generators and across eras without oracle sign flipping.
+
+\paragraph{Axis 4: Calibration transfer.}
+We fix the 95th-percentile threshold $\tau_{0.95}$ on GenImage real calibration images $\mathcal{D}_{\mathrm{cal}}$ (5\% nominal false-positive rate) and measure the actual false-positive rate on size-matched OpenFake real photographs.
+
+\paragraph{Composite grading rubric (A--F).}
+To summarize the four axes concisely in Table~\ref{tab:scorecard}, each evaluated axis receives Pass ($+1$), Partial ($+0.5$), or Fail ($0$).
+Specifically: Axis~1 passes if $\Delta_{\mathrm{mech}} \ge 0.10$ and $p_{\mathrm{Holm}} < 0.01$ (Partial if $\Delta_{\mathrm{mech}} > 0$ and $p_{\mathrm{Holm}} < 0.05$);
+Axis~2 passes if size-matched OpenFake $\AUC \ge 0.65$ (Partial on $[0.58, 0.65)$);
+Axis~3 passes if every evaluated generator stays at or above $0.50$ (Fail if any generator drops below $0.45$ or more than one drops below $0.50$);
+and Axis~4 passes if OOD real FPR is at most $10\%$ (Partial on $(10\%, 15\%]$).
+The pass fraction maps to letter grades ($\ge 0.875$: A; $\ge 0.70$: B; $\ge 0.50$: C; $\ge 0.25$: D; $< 0.25$: F), with a hard cap preventing any Axis-1 failure from exceeding Grade~D (or Grade~F if a second evaluated axis also fails).
+Under this rubric, AEROBLADE and DID earn Grade~A by passing all four aggregate checks, while latent score detectors earn Grade~C because Axis~3 penalizes their inversions on legacy non-diffusion GenImage generators even though they rank top-3 on modern OpenFake.
+
+%==============================================================================
+\section{Why Some Diffusion Detectors Perform Worse Than Their Nulls}
+\label{sec:brokman}
+
+Our empirical audit uncovers a counterintuitive failure in \citet{brokman2025manifold}: replacing the pretrained Stable Diffusion UNet with an all-zero network \emph{increases} detection AUROC on GenImage from $0.718$ to $0.762$ on SD~v1.4, and from $0.723$ to $0.777$ on SD~v2.0-base.
+Why does a zeroed-out UNet separate real and synthetic images at all, and why does putting the real UNet back in make detection worse?
+
+The answer lies in two interacting mechanisms.
+First, \citet{brokman2025manifold} do not evaluate their score criterion in latent space; instead, they decode every UNet noise prediction through Stable Diffusion's VAE decoder and embed the resulting image with CLIP.
+Because $\mathrm{VAE.decode}(0)$ produces a non-trivial neutral-gray image rather than a zero vector, its CLIP embedding $e_0 = \mathrm{CLIP}(\mathrm{VAE.decode}(0))$ is a fixed nonzero anchor.
+When the UNet outputs zero, the entire criterion collapses to the cosine similarity between $\mathrm{CLIP}(x)$ and this fixed blank-image embedding---which happens to correlate with real vs.\ synthetic style differences on GenImage.
+Second, when the real UNet is restored, real photographs lie farther off the diffusion model's learned data manifold than in-distribution synthetic images, so the UNet's denoising step exerts a stronger restoring force on real images.
+Decoding that residual leaks visual features of $x$ into the score more strongly for real images than for fakes, shifting the real-UNet score in the \emph{opposite} direction of the blank-anchor signal.
+
+We now make both steps precise.
+Given an image $x$ with latent $z_0 = E(x)$ and $s$ spherical perturbations $\epsilon_i \sim \mathrm{Unif}(\sqrt{d}\,\mathbb{S}^{d-1})$ forming $z_t^{(i)} = \sqrt{\bar{\alpha}_t} z_0 + \sigma_t \epsilon_i$, the official implementation of \citet{brokman2025manifold} defines $\Phi(\epsilon) := \mathrm{CLIP}(\mathrm{VAE.decode}(\epsilon/s_f))$ ($s_f = 0.18215$), decodes $e_i = \Phi(\epsilon_\theta(z_t^{(i)}, t))$ and $v_i = \mathrm{CLIP}(\mathrm{VAE.decode}(\epsilon_i))$ with unit vectors $\hat{c}_0 = \widehat{\mathrm{CLIP}(x)}$, $\hat{e}_i = e_i/\|e_i\|_2$, and $\hat{v}_i = v_i/\|v_i\|_2$, and computes
+\begin{equation}
+  C(x) = 1 + \frac{\sqrt{d_c}\,\bar{b}(x) - \bar{D}(x) + \bar{\kappa}(x)}{\sqrt{d_c} + 2}, \quad
+  \bar{b} = \frac{1}{s}\sum_{i=1}^s \langle \hat{c}_0, \hat{e}_i \rangle, \;
+  \bar{D} = \frac{1}{s}\sum_{i=1}^s \|e_i\|_2, \;
+  \bar{\kappa} = \frac{1}{s}\sum_{i=1}^s \langle \hat{e}_i, \hat{v}_i \rangle,
+  \label{eq:brokman}
+\end{equation}
+where $d_c = 512$ ($\sqrt{d_c} \approx 22.63$).
+Full proofs of all results in Sections~\ref{sec:brokman}--\ref{sec:remedy_theory} appear in Appendix~\ref{app:proofs}.
+
+\begin{lemma}[Blank-Anchor Collapse]
+\label{lem:1}
+Let $\Phi:\R^d \to \R^{d_c}$ satisfy $e_0 := \Phi(0) \neq 0$ (for Stable Diffusion, $e_0 = \mathrm{CLIP}(\mathrm{VAE.decode}(0))$).
+Under shared perturbations $\{\epsilon_i\}_{i=1}^s$, replacing the diffusion UNet with the zero operator $\epsilon_\theta \equiv 0$ does not yield a constant or chance score; instead, $\bar{D}(x) \equiv \|e_0\|_2$ and $\bar{\kappa}(x) \equiv \frac{1}{s}\sum_i \langle \hat{e}_0, \hat{v}_i \rangle$ are constant across images, and the criterion collapses deterministically to the blank-anchor cosine similarity
+\begin{equation}
+  C_{\mathrm{zero}}(x) = \frac{\sqrt{d_c}}{\sqrt{d_c}+2}\,\langle \hat{c}_0, \hat{e}_0 \rangle + \text{const},
+\end{equation}
+breaking the spherical zero-mean cancellation required by Green's divergence identity.
+\end{lemma}
+
+\begin{proposition}[Off-Manifold Restoring-Force Sign Reversal]
+\label{prop:1}
+Suppose real photographs lie at larger normal distance $\|z_0 - \Pi_{\mathcal{M}}(z_0)\|_2$ from the learned diffusion data manifold $\mathcal{M}$ than in-distribution LDM fakes.
+Under local flatness of $\mathcal{M}$ at scale $\sigma_t$, Tweedie's formula yields $\epsilon_\theta(z_t, t) \approx P_{N\mathcal{M}}(\epsilon) + \delta_\perp(z_0)$ with normal projection $P_{N\mathcal{M}}$ and deterministic restoring residual $\delta_\perp(z_0) = \frac{\sqrt{\bar{\alpha}_t}}{\sigma_t}(z_0 - \Pi_{\mathcal{M}}(z_0))$.
+Under positive first-order visual alignment of the decoded residual with the input image ($\E[\langle \hat{c}_0, J_{\hat{\Phi}}(0)\delta_\perp(z_0)\rangle \mid Y=0] > \E[\langle \hat{c}_0, J_{\hat{\Phi}}(0)\delta_\perp(z_0)\rangle \mid Y=1]$), $\delta_\perp(z_0)$ leaks $x$'s visual features into $\bar{b}(x)$ more strongly for real images than for fakes, giving $\Delta_\eta = \E[\eta \mid Y=1] - \E[\eta \mid Y=0] < 0$ for $\eta(x) = C_{\mathrm{real}}(x) - C_{\mathrm{zero}}(x)$.
+\end{proposition}
+
+Decomposing the real detector as $C_{\mathrm{real}}(x) = A(x) + \eta(x)$, where $A(x) = C_{\mathrm{zero}}(x)$ is the blank-anchor shortcut and $\eta(x)$ is the UNet's increment, gives an exact condition for when the pretrained UNet hurts detection.
+
+\begin{theorem}[Exact Condition for Null-UNet Dominance]
+\label{thm:1}
+Write $C_{\mathrm{real}}(x) = A(x) + \eta(x)$ where $A(x) = C_{\mathrm{zero}}(x)$ with continuous score distributions (zero ties), class-mean gaps $\Delta_A = \E[A|1]-\E[A|0] > 0$, $\Delta_\eta = \E[\eta|1]-\E[\eta|0]$, paired-difference variances $v_A = \Var(A_1 - A_0) > 0$, $v_\eta = \Var(\eta_1 - \eta_0)$, $v_{\mathrm{tot}} = \Var((A_1+\eta_1)-(A_0+\eta_0)) > 0$, and correlation $r_{A\eta} = \mathrm{Corr}(A_1 - A_0, \eta_1 - \eta_0)$.
+\begin{enumerate}
+  \item[(a)] \emph{Distribution-free ruin--rescue identity:} $\AUC(C_{\mathrm{real}}) - \AUC(C_{\mathrm{zero}}) = \mathbb{P}(\text{rescue}) - \mathbb{P}(\text{ruin})$, where a pair $(x_1, x_0)$ is rescued if $A_1 \le A_0$ and $A_1+\eta_1 > A_0+\eta_0$, and ruined if $A_1 > A_0$ and $A_1+\eta_1 \le A_0+\eta_0$.
+  \item[(b)] \emph{Gaussian SNR exact iff condition:} When $(A_1 - A_0, \eta_1 - \eta_0)$ is jointly Gaussian, $\AUC(C_{\mathrm{real}}) < \AUC(C_{\mathrm{zero}})$ if and only if
+  \begin{equation}
+    \frac{\Delta_\eta}{\Delta_A} < \sqrt{1 + 2 r_{A\eta}\sqrt{\frac{v_\eta}{v_A}} + \frac{v_\eta}{v_A}} - 1.
+    \label{eq:thm1b}
+  \end{equation}
+  In particular, whenever $\Delta_\eta < 0$ and $r_{A\eta} \ge -\frac{1}{2}\sqrt{v_\eta / v_A}$, the pretrained UNet strictly degrades detection relative to the zero UNet; moreover, as an OOD generator shift drives $\Delta_A \to 0^+$ while $\Delta_\eta < 0$, $C_{\mathrm{zero}}$ approaches chance ($0.5$) while $C_{\mathrm{real}}$ inverts below $0.5$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:1} makes two directly testable predictions.
+First, on GenImage, the UNet's negative increment $\Delta_\eta < 0$ should degrade the blank-anchor score by an amount predicted directly from the paired statistics in Eq.~\eqref{eq:thm1b}.
+Second, on modern OOD generators where the blank-anchor shortcut fades ($\Delta_A \to 0^+$), the real UNet will not merely fall to chance---it will actively invert below $0.5$.
+Both predictions hold quantitatively in Section~\ref{sec:exp}.
+
+%==============================================================================
+\section{When Reconstruction and Perturbation Detectors Collapse to Blur}
+\label{sec:spectral}
+
+Autoencoder reconstruction detectors such as AEROBLADE \citep{ricker2024aeroblade} and DID \citep{did2026difference} tell a more nuanced story.
+When a synthetic image was created by the same latent autoencoder used for detection, the autoencoder acts as a matched decoder and reconstructs it with unusually low error---a genuine fingerprint.
+When the synthetic image comes from an \emph{unseen} generator family, however, the VAE behaves much like a generic low-pass bottleneck: it blurs fine high-frequency detail.
+In that regime, reconstruction error simply measures how much high-frequency texture an image contains.
+On older benchmarks where synthetic images are smoother than real photographs, any low-pass filter (including a zero-parameter Gaussian blur) achieves high AUROC.
+On newer generators that produce sharper high-frequency textures, the exact same mechanism causes the detector's score to invert.
+
+We formalize this behavior in two complementary results: a distribution-free bound for arbitrary nonlinear detectors (Theorem~\ref{thm:2a}), and an explicit frequency-domain law for linearized reconstruction operators and RIGID (Theorem~\ref{thm:2b}).
+
+\begin{theorem}[Nonlinear Tube Proximity and Cantelli Inversion]
+\label{thm:2a}
+Let $S_\theta(x)$ be any nonlinear reconstruction or perturbation score and $S_{\mathrm{LP}}(x)$ a non-learned low-pass complexity functional.
+\begin{enumerate}
+  \item[(a)] \emph{Tube proximity:} Suppose $|S_\theta(x) - g(S_{\mathrm{LP}}(x))| \le \varepsilon$ on an unseen decoder family with probability at least $1-\delta_y$ under class $Y=y$ for some strictly increasing $g$, and suppose the transformed pairwise difference $g(S_{\mathrm{LP}}(x_1)) - g(S_{\mathrm{LP}}(x_0))$ has Lebesgue density bounded by $M_L$. Then
+  \begin{equation}
+    \bigl|\AUC(S_\theta) - \AUC(S_{\mathrm{LP}})\bigr| \le 2 M_L \varepsilon + \delta_0 + \delta_1.
+  \end{equation}
+  \item[(b)] \emph{Distribution-free inversion:} Decompose $S_\theta = \beta_0 + \beta_1 L + S_\perp$ where $L$ is a high-frequency energy functional with $\beta_1 < 0$, $\Delta_L = \E[L|1] - \E[L|0]$, $\Delta_\perp = \E[S_\perp|1] - \E[S_\perp|0]$, and $V_{\mathrm{pair}} = \Var(S_\theta(x_1) - S_\theta(x_0))$. By Cantelli's one-sided inequality, whenever $|\beta_1|\Delta_L > \Delta_\perp + \sqrt{V_{\mathrm{pair}}}$, $\AUC(S_\theta) < \tfrac{1}{2}$ regardless of Gaussianity.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Spectral Inversion Law and RIGID Jacobian Energy]
+\label{thm:2b}
+\begin{enumerate}
+  \item[(a)] For any shift-invariant linear reconstruction operator $R$ with frequency transfer function $H(\omega)$ and linearized pixel-$\ell_2$ $k$-th order differencing analogue $S_k(x) = -\|(I-R)^k x\|_2^2$ ($k=1$: AEROBLADE/DIRE; $k=2$: DID), Parseval's identity under the unitary 2D DFT gives $\E[S_k \mid Y=y] = -\sum_\omega a_k(\omega) P_y(\omega)$, where $a_k(\omega) := |1 - H(\omega)|^{2k}$ and $P_y(\omega) = \E[|(\mathcal{F}X)(\omega)|^2 \mid Y=y]$.
+  \item[(b)] Suppose the zero-mean real and imaginary Fourier coordinates over the conjugate half-spectrum $\Omega_+$ are independent $K$-sub-Gaussian, with high-frequency band $\Omega_{\mathrm{hi}} \subset \Omega_+$ of effective dimension $d_{\mathrm{hi}} := (\sum_{\Omega_{\mathrm{hi}}} a_k(\omega) P_0(\omega))^2 / \sum_{\Omega_{\mathrm{hi}}} a_k(\omega)^2 P_0(\omega)^2$ dominating both the filtered variance $\sum_{\Omega_+} a_k^2(P_0^2 + P_1^2)$ and the signed mean gap (i.e., $\sum_{\Omega_{\mathrm{lo}}} a_k(P_0 - P_1) \le \frac{1}{2}\sum_{\Omega_{\mathrm{hi}}} a_k(P_1 - P_0)$). If $(1+\delta)P_0(\omega) \le P_1(\omega) \le C(1+\delta)P_0(\omega)$ ($\delta > 0$, $C \ge 1$) uniformly on $\Omega_{\mathrm{hi}}$, Hanson--Wright concentration \citep{rudelson2013hanson} yields exponential inversion $\AUC(S_k) \le 2\exp(-c' d_{\mathrm{hi}} \min(\delta^2, 1))$ for a constant $c' = c'(K, C) > 0$.
+  \item[(c)] For RIGID \citep{he2024rigid} with $C^4_b$ normalized backbone $f:\R^D \to \mathbb{S}^{m-1}$ and $\xi \sim \mathcal{N}(0, I_D)$, Taylor expansion yields $\E_\xi[\langle f(x), f(x+\lambda\xi)\rangle] = 1 - \frac{\lambda^2}{2}\|J_f(x)\|_F^2 + O(\lambda^4)$, proving that RIGID is a second-order isotropic tangential-Jacobian energy probe whose sign flips whenever synthetic images have larger local feature sensitivity than real photos.
+\end{enumerate}
+\end{theorem}
+
+Taken together, Theorems~\ref{thm:2a} and~\ref{thm:2b} explain why high aggregate AUROC on a mixed benchmark can hide two completely different behaviors: genuine autoencoder fingerprinting on matched generators alongside generic blur sensitivity on unseen generators.
+Similarly, Theorem~\ref{thm:2b}(c) shows that RIGID's noise-perturbation score is governed by the squared Frobenius norm of DINOv2's Jacobian, which shifts whenever image resolution or texture sharpness changes.
+
+%==============================================================================
+\section{Fixing Score Geometry and Controlling False Alarms}
+\label{sec:remedy_theory}
+
+Our diagnostic theory points directly to two constructive fixes: evaluating diffusion score geometry in native latent space without pixel decoding, and removing nuisance confounders using unlabeled real photographs alone.
+
+\subsection{Score Divergence in Native Latent Space}
+\label{sec:thm3}
+
+To test whether diffusion score geometry works once the non-homogeneous $\mathrm{VAE.decode}\!\to\!\mathrm{CLIP}$ map is removed, we compute the score divergence directly in the diffusion model's latent space $z_0 \in \R^d$ ($d = 16{,}384$ for SD~v1.4), using Tweedie's identity $s_\theta(z_t, t) = -\epsilon_\theta(z_t, t)/\sigma_t$.
+
+A naive one-sided finite difference along random directions $u_i \sim \mathrm{Unif}(\sqrt{d}\,\mathbb{S}^{d-1})$ around $\mu_t = \sqrt{\bar{\alpha}_t} z_0$,
+$\hat{\mathcal{L}}_{t,\rho}^{\mathrm{1s}}(z_0) := -\frac{1}{sd\sigma_t\rho}\sum_{i=1}^s u_i^\top \epsilon_\theta(\mu_t + \rho u_i, t)$,
+suffers from $O(\rho^{-2})$ variance blow-up as the step radius $\rho$ shrinks because the constant score $\epsilon_\theta(\mu_t)$ does not cancel.
+Pairing each direction $u_i$ with its opposite $-u_i$ cancels the odd term identically.
+We therefore define the \emph{Spherical Antithetic Hutchinson-Laplacian} estimator and the corresponding symmetrized denoising score-matching (DSM/ELBO) residual:
+\begin{align}
+  \hat{\mathcal{L}}_{t,\rho}^{\mathrm{anti}}(z_0) &= -\frac{1}{2 s d \sigma_t \rho} \sum_{i=1}^s u_i^\top \bigl(\epsilon_\theta(\mu_t + \rho u_i, t) - \epsilon_\theta(\mu_t - \rho u_i, t)\bigr), \label{eq:lap_anti}\\
+  \hat{E}_t(z_0) &= \frac{1}{2 s d} \sum_{i=1}^s \Bigl(\|u_i - \epsilon_\theta(\mu_t + \sigma_t u_i, t)\|_2^2 + \|-u_i - \epsilon_\theta(\mu_t - \sigma_t u_i, t)\|_2^2\Bigr). \label{eq:elbo}
+\end{align}
+
+Using spherical rather than Gaussian probes also eliminates radial noise, as captured by the following variance identity.
+
+\begin{lemma}[Exact Spherical Fourth-Moment Variance]
+\label{lem:3}
+For $u \sim \mathrm{Unif}(\sqrt{d}\,\mathbb{S}^{d-1})$ and any matrix $M \in \R^{d\times d}$ with symmetric part $M^{\mathrm{sym}} = \frac{1}{2}(M+M^\top)$,
+\begin{equation}
+  \Var\!\left(\frac{u^\top M u}{d}\right) = \frac{2}{d(d+2)}\left\|M^{\mathrm{sym}} - \frac{\tr(M)}{d} I_d\right\|_F^2,
+\end{equation}
+which vanishes identically on isotropic fields ($M^{\mathrm{sym}} = c I_d$) even at $s=1$, strictly dominating Gaussian Hutchinson \citep{hutchinson1989stochastic} (whose variance is $\frac{2}{d^2}\|M^{\mathrm{sym}}\|_F^2$) whenever $M^{\mathrm{sym}} \neq 0$.
+\end{lemma}
+
+\begin{theorem}[Finite-Radius Unbiasedness, Variance Collapse, and Typical-Set Obstruction]
+\label{thm:3}
+Let $s_\theta(\cdot, t) \in C^1(\R^d)$ ($C^3(\R^d)$ for part~(b)) with Jacobian $J_\epsilon = \nabla_z \epsilon_\theta(\mu_t, t)$.
+\begin{enumerate}
+  \item[(a)] \emph{Exact finite-radius unbiasedness:} By the Gauss--Green divergence theorem on the ball $B_{\rho\sqrt{d}}(\mu_t)$ of radius $R = \rho\sqrt{d}$, for every finite $\rho > 0$ (including the in-distribution DDPM training shell $\rho = \sigma_t$, with zero truncation error),
+  \begin{equation}
+    \E_u\!\left[\hat{\mathcal{L}}_{t,\rho}^{\mathrm{anti}}(z_0)\right] = \frac{1}{d\,\mathrm{Vol}(B_R)} \int_{B_R(\mu_t)} \nabla \cdot s_\theta(z, t)\,dz.
+  \end{equation}
+  \item[(b)] \emph{Antithetic variance collapse:} Whereas one-sided finite differences suffer $\Var(\hat{\mathcal{L}}_{t,\rho}^{\mathrm{1s}}) = \frac{\|\epsilon_\theta(\mu_t)\|_2^2}{s d^2 \sigma_t^2 \rho^2} + O(1) = O(\rho^{-2})$, the antithetic estimator cancels the odd score-gradient term identically and achieves $\Var(\hat{\mathcal{L}}_{t,\rho}^{\mathrm{anti}}) = \frac{2}{s d(d+2)\sigma_t^2}\bigl\|J_\epsilon^{\mathrm{sym}} - \frac{\tr\,J_\epsilon}{d} I_d\bigr\|_F^2 + O(\rho^2) = O(1)$ as $\rho\to 0$.
+  \item[(c)] \emph{Typical-set obstruction on non-diffusion generators:} Under a Gaussian latent model $z_0|0 \sim \mathcal{N}(0,\Sigma_{\mathrm{real}})$, $z_0|1 \sim \mathcal{N}(0,\Sigma_G)$ with denoiser matched to $\Sigma_t = \bar{\alpha}_t \Sigma_{\mathrm{real}} + \sigma_t^2 I_d$, the expected DSM gap obeys $\E[\hat{E}_t|1] - \E[\hat{E}_t|0] \propto \tr(\Sigma_t^{-2}(\Sigma_G - \Sigma_{\mathrm{real}}))$, which changes sign whenever a generator $G$ has higher high-frequency latent variance than $\Sigma_{\mathrm{real}}$ (explaining inversions on GAN/VQ-VAE generators).
+\end{enumerate}
+\end{theorem}
+
+Part~(a) is practically important: we do not need an infinitesimal $\rho \to 0$ that pushes the UNet off its training noise shell.
+Setting $\rho = \sigma_t$ keeps every UNet query on the exact DDPM noise shell while still giving an unbiased estimate of the ball-averaged divergence.
+Part~(c) also sets realistic expectations: even exact latent score geometry can invert on non-diffusion generators (such as GANs or VQ-VAEs) whose latent variance exceeds that of real images.
+
+\subsection{Deconfounding and Conformal Calibration Using Only Real Images}
+\label{sec:conformal_theory}
+
+When a detector is confounded by observable nuisances $\mathbf{n}(x) \in \R^p$---such as image resolution, aspect ratio, or null-operator scores---a natural temptation is to regress $\mathbf{n}(x)$ out on an unlabeled pool of mixed real and fake images.
+We show below that mixture regression is biased because it partly cancels the true detection signal; by contrast, fitting the regression strictly on unlabeled \emph{real} images ($Y=0$) recovers the exact nuisance slope and is minimax-optimal against future generator shifts.
+
+Formally, consider $S(x) = \alpha + \beta^\top \mathbf{n}(x) + m(x) + \xi(x)$ with $\Sigma_0 = \Cov_{P_0}(\mathbf{n}) \succ 0$, $\Sigma_{\mathrm{mix}} \succ 0$, $m \equiv 0$ on $Y=0$ (so $\E[m|Y=0]=0$ and $\Cov_{P_0}(\mathbf{n}, m)=0$), $\Delta_m = \E[m|Y=1] > 0$, $\E[\xi|\mathbf{n},Y]=0$, $\Cov_{P_0}(\mathbf{n}, \xi)=0$, and $\Cov_{P_1}(\mathbf{n}, m + \xi) = 0$.
+
+\begin{theorem}[One-Class Identifiability, Minimax Optimality, and Mondrian Conformal Control]
+\label{thm:4}
+\begin{enumerate}
+  \item[(a)] \emph{One-class identifiability vs.\ mixture bias:} $\beta = \Sigma_0^{-1}\Cov_{P_0}(\mathbf{n}, S)$ is uniquely identifiable from real calibration images ($Y=0$) alone. By contrast, unsupervised population OLS on an unlabeled test mixture with fake prevalence $\pi$ incurs exact signal-cancellation bias $\beta_{\mathrm{mix}} - \beta = \pi(1-\pi)\Delta_m \Sigma_{\mathrm{mix}}^{-1}\Delta_{\mathbf{n}}$.
+  \item[(b)] \emph{Minimax shift-invariance:} Over adversarial additive generator-era nuisance shifts $\mathbf{n}_1 \mapsto \mathbf{n}_1 + \Delta_{\mathbf{n}}(G)$ ($\Delta_{\mathbf{n}}(G) \in \R^p$) with bounded conditional noise variance, every linear combination $w_S S + w_n^\top \mathbf{n}$ ($(w_S, w_n) \neq 0$) with $w_n \neq -w_S \beta$ satisfies $\inf_{P_G} \AUC = 0$. The real-only residual $S_\perp^*(x) = S(x) - \beta^\top \mathbf{n}(x)$ is the unique (up to positive scaling) minimax-optimal shift-invariant linear functional.
+  \item[(c)] \emph{Finite-sample concentration:} Under sub-Gaussian $\Sigma_0^{-1/2}(\mathbf{n} - \E_{P_0}[\mathbf{n}])$ and sub-Gaussian noise $\xi$ (proxy $\sigma_\xi$), fitting $\hat{\beta}$ on $n_{\mathrm{cal}} \gtrsim p + \log(1/\delta)$ i.i.d.\ real images yields $\|\hat{\beta} - \beta\|_{\Sigma_0} = O(\sigma_\xi \sqrt{(p + \log(1/\delta))/n_{\mathrm{cal}}})$ with probability at least $1-\delta$.
+  \item[(d)] \emph{Exact Mondrian split-conformal FPR control:} Fit a heteroscedastic location-scale residualizer $(\hat{\mu}(\mathbf{n}), \hat{\sigma}(\mathbf{n}) > 0)$ on a first real split $\mathcal{D}_{\mathrm{fit}}$, defining $\tilde{S}_\perp(x) := (S(x) - \hat{\mu}(\mathbf{n}(x))) / \hat{\sigma}(\mathbf{n}(x))$. On a disjoint unlabeled target-domain real conformal split $\mathcal{D}_{\mathrm{conf}}$ partitioned into observable covariate strata $g \in \mathcal{G}$, set $\hat{q}_{1-\alpha, g}$ to the $\lceil (1-\alpha)(n_g + 1)\rceil$-th order statistic of $\{\tilde{S}_\perp(x) : x \in \mathcal{D}_{\mathrm{conf}},\, g(x)=g\}$ (or $+\infty$ if $n_g < \lceil 1/\alpha \rceil - 1$). Then $\mathbb{P}(\tilde{S}_\perp(X) > \hat{q}_{1-\alpha, g} \mid Y=0, G=g) \le \alpha$ holds in finite samples for every exchangeable stratum $g$, using zero fake images.
+\end{enumerate}
+\end{theorem}
+
+In practice, Theorem~\ref{thm:4} gives a simple post-processing recipe for any deployed detector: collect a modest pool of unlabeled real photographs from the target deployment domain, split it into a fitting half and a conformal half, standardize away nuisance covariates such as resolution on the first half, and set stratum-specific thresholds on the second half.
+
+%==============================================================================
+\section{Experimental Evaluation}
+\label{sec:exp}
+
+\subsection{Benchmarks, Preprocessing, and Audited Detectors}
+\label{sec:setup}
+
+\paragraph{Tiny-GenImage.}
+We construct disjoint SHA-1-deduplicated splits from GenImage \citep{zhu2023genimage}: \texttt{calib} (500 reals), \texttt{dev} (400 reals and 350 fakes), and \texttt{test} (2,000 reals and 1,750 fakes across 7 generators: ADM, BigGAN, GLIDE, Midjourney, SD15, VQDM, and Wukong; 3,750 test images in total).
+Unless stated otherwise, all images undergo unified \texttt{jpeg96} format control \citep{grommelt2024fake}: centre-cropping to at most 512\,px without upsampling followed by JPEG $q=96$ re-encoding.
+
+\paragraph{OpenFake 2024--2026 holdout.}
+To test cross-era generalization, we evaluate 1,985 deduplicated still images (991 reals and 994 fakes, with 9 SHA-1 overlaps against the supervised CLIP probe's training pool removed) spanning 10 generators released in 2024--2026: \texttt{ernie-image}, \texttt{ernie-image-turbo}, \texttt{flux.2-klein}, \texttt{gpt-image-1.5}, \texttt{gpt-image-2}, \texttt{illustrious}, \texttt{nano-banana}, \texttt{seedream-v5}, \texttt{sora-2}, and \texttt{z-image-turbo} \citep{livernoche2025openfake}.
+Because OpenFake fakes are predominantly high-resolution ($\ge 1024$\,px) while OpenFake reals mix small ImageNet photos with high-resolution photographs, we report both pooled AUROC and \emph{size-matched AUROC} restricted to $\ge 1024$\,px reals ($\min(H,W) \ge 1024$\,px for score stores, $n=335$; $\max(H,W) \ge 1024$\,px for stratified baselines, $n=340$, agreeing to within $0.002$), together with OOD false-positive rate at the 5\% GenImage calibration threshold.
+
+\paragraph{Audited detectors.}
+We audit 12 detectors spanning four families:
+\begin{itemize}
+  \item \emph{Score-manifold (pixel-decoded):} \textbf{Manifold-Bias} \citep{brokman2025manifold} on SD~v1.4 and SD~2.0-base ($s=8$, shared noise, empty caption), audited against \texttt{zero}, \texttt{echo}, and 3-seed \texttt{random\_init}.
+  \item \emph{Autoencoder reconstruction:} \textbf{AEROBLADE} (order~1) \citep{ricker2024aeroblade} and \textbf{DID} (order~2) \citep{did2026difference} using the SD~v1.4 VAE with LPIPS-VGG2, audited against \texttt{random\_init\_vae}, \texttt{gaussian\_blur} ($\sigma=1.5$), \texttt{bicubic\_8x}, and \texttt{jpeg\_roundtrip} ($q=75$).
+  \item \emph{Diffusion reconstruction and native latent score geometry:} single-step \textbf{DIRE-Step (Pixel)} and zero-shot scalar \textbf{LaRE$^2$-Step (Latent)} ($t=0.05$, $s=4$; auditing the scalar latent error of \citet{luo2024lare2} without its trained refinement head), zero-shot 20-step SD~v1.4 latent DDIM inversion and reconstruction (\textbf{LDM-DIRE-20Step}, scalar pixel L1/L2), and our \textbf{ExactScore} Antithetic Hutchinson-Laplacian and Multi-Scale DSM/ELBO ($t \in \{0.01, 0.05, 0.20\}$, $s=8$, $\rho=\sigma_t$), audited against \texttt{vae\_only}, \texttt{zero}, and \texttt{random\_init}.
+  \item \emph{Non-diffusion references:} \textbf{RIGID} \citep{he2024rigid} with DINOv2-Large and DINOv2-Base ($\lambda=0.05$), and a supervised \textbf{CLIP ViT-L/14 Linear Probe} \citep{ojha2023towards} trained on all 7 GenImage generators.
+\end{itemize}
+
+\subsection{Testing Our Theoretical Predictions}
+\label{sec:verify}
+
+We first verify our quantitative predictions from Sections~\ref{sec:brokman} and~\ref{sec:remedy_theory}.
+Table~\ref{tab:thm1} evaluates Proposition~\ref{prop:1} and Theorem~\ref{thm:1} across all 3,750 \texttt{jpeg96} GenImage test images on both Stable Diffusion backbones.
+As Proposition~\ref{prop:1} predicts, all six UNet term increments ($\Delta\bar{b}$, $-\Delta\bar{D}$, and $+\Delta\bar{\kappa}$ on SD~v1.4 and SD~2.0-base) invert below chance ($\AUC \in [0.393, 0.426]$).
+Across all $3.5 \times 10^6$ test pairs, adding the pretrained UNet ruins 9.49\% of pairs on SD~v1.4 (9.01\% on SD~2.0-base) while rescuing only 5.11\% (3.66\%).
+The closed-form formula in Eq.~\eqref{eq:thm1b} predicts the resulting AUROC drop to within $0.0038$ on SD~v1.4 and $0.0017$ on SD~2.0-base.
+
+Figure~\ref{fig:theory} further verifies Theorems~\ref{thm:2b}--\ref{thm:4} in controlled settings.
+In panel~(c), our spherical antithetic estimator matches the exact Gauss--Green ball-averaged divergence of a cubic non-Gaussian score field at $\rho=0.4$ to $3 \times 10^{-6}$ error.
+At $\rho=0.01$, antithetic pairing reduces variance by $36{,}419\times$ compared to one-sided finite differences, and its empirical variance ($0.005242$) closely matches Lemma~\ref{lem:3}'s closed form ($0.005209$), sitting $7.8\times$ below Gaussian Hutchinson ($0.0404$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Theorem~\ref{thm:1} accurately predicts UNet degradation on both Stable Diffusion backbones.} Evaluated on all $n=3{,}750$ \texttt{jpeg96} GenImage test images. Every UNet term increment inverts below $0.5$, and Eq.~\eqref{eq:thm1b} matches the measured AUROC drop to within $0.0038$ (SD~v1.4) and $0.0017$ (SD~2.0-base).}
+\label{tab:thm1}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Backbone & $\AUC_{\mathrm{zero}}$ & $\AUC_{\mathrm{real}}$ & Meas.\ $\Delta\AUC$ & Pred.\ $\Delta\AUC$ & $|\text{Err}|$ & $\Delta\bar{b}$ AUC & $-\Delta\bar{D}$ AUC & $+\Delta\bar{\kappa}$ AUC \\
+\midrule
+SD v1.4 & 0.7616 & 0.7178 & $-0.0438$ & $-0.0400$ & \textbf{0.0038} & 0.4261 & 0.4066 & 0.3925 \\
+SD 2.0-base & 0.7769 & 0.7235 & $-0.0534$ & $-0.0518$ & \textbf{0.0017} & 0.4012 & 0.4008 & 0.4160 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/F_theory_verification.png}
+  \caption{\textbf{Empirical and synthetic verification of Theorems~\ref{thm:1}--\ref{thm:4}.} (a)~Theorem~\ref{thm:1}(b) closed-form AUROC degradation vs.\ measurement on SD~v1.4 and SD~2.0-base. (b)~Theorem~\ref{thm:2b} spectral inversion under high-frequency excess. (c)~Theorem~\ref{thm:3} antithetic $O(1)$ vs.\ one-sided $O(\rho^{-2})$ variance ($36{,}419\times$ reduction at $\rho=0.01$). (d)~Theorem~\ref{thm:4} real-only vs.\ biased mixture residualization under adversarial nuisance shift.}
+  \label{fig:theory}
+\end{figure}
+
+\subsection{Audit Scorecard Across 12 Detectors}
+\label{sec:scorecard}
+
+Table~\ref{tab:scorecard} reports the full four-axis audit across all 12 detectors, and Table~\ref{tab:genimage_split} breaks down the reconstruction suites by individual GenImage generator.
+Two central findings emerge on GenImage.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Four-axis audit scorecard across 12 detectors.} Evaluated on Tiny-GenImage (\texttt{jpeg96}, $n=3{,}750$) and deduplicated size-matched 2024--2026 OpenFake ($\ge 1024$\,px reals). \texttt{Resid $S_\perp$ (+ / Dev-$\pm$)} reports the AUROC of the real-only null-residualized score under both the detector's original sign (`+') and \texttt{dev}-selected sign (`Dev-$\pm$'). Every Grade-F detector collapses or inverts on OpenFake, whereas latent score detectors rank top-3 OOD.}
+\label{tab:scorecard}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcrllrrlrr}
+\toprule
+Detector & Reference & Grd & Main & Dev-Sel Null (AUC) & $\Delta_{\mathrm{mech}}$ & $p_{\mathrm{Holm}}$ & $R^2_{\mathrm{null}}$ & Resid $S_\perp$ & OpenFake & OOD \\
+ & & & AUC & & & & & (+ / Dev-$\pm$) & ($\ge 1024$) & FPR@5\% \\
+\midrule
+Manifold-Bias (SD1.4) & \citet{brokman2025manifold} & \textbf{F} & 0.718 & \texttt{rand\_s2} (0.774) & $-0.056$ & $3.7\text{e-}31$ & 0.933 & 0.406 / 0.594 & 0.401 & 7.6\% \\
+Manifold-Bias (SD2.0) & \citet{brokman2025manifold} & \textbf{D} & 0.723 & \texttt{zero} (0.777) & $-0.053$ & $6.7\text{e-}39$ & 0.834 & 0.353 / 0.647 & --- & --- \\
+DIRE-Step (Pixel) & \citet{wang2023dire} & \textbf{F} & 0.715 & \texttt{vae\_only} (0.795) & $-0.080$ & $2.5\text{e-}193$ & 0.976 & 0.222 / 0.778 & 0.502 & 12.8\% \\
+LDM-DIRE-20Step (SD1.4) & \citet{wang2023dire} (LDM) & \textbf{F} & 0.721 & \texttt{vae\_only} (0.783) & $-0.062$ & $3.5\text{e-}17$ & 0.500 & 0.561 / 0.561 & 0.555 & 4.5\% \\
+RIGID (DINOv2-L) & \citet{he2024rigid} & \textbf{D} & 0.833 & --- & --- & --- & --- & --- & 0.536 & 35.0\% \\
+RIGID (DINOv2-B) & \citet{he2024rigid} & \textbf{D} & 0.772 & --- & --- & --- & --- & --- & 0.522 & 33.2\% \\
+CLIP Probe (all-7) & \citet{ojha2023towards} & \textbf{D} & 0.978 & --- & --- & --- & --- & --- & 0.511 & 90.0\% \\
+\midrule
+AEROBLADE (o=1) & \citet{ricker2024aeroblade} & \textbf{A} & 0.904 & \texttt{jpeg\_q75} (0.722) & $+0.182$ & $2.0\text{e-}181$ & 0.462 & 0.781 / 0.781 & 0.622 & 6.3\% \\
+DID (o=2) & \citet{did2026difference} & \textbf{A} & 0.913 & \texttt{jpeg\_q75} (0.722) & $+0.191$ & $<10^{-300}$ & 0.304 & 0.809 / 0.809 & 0.655 & 6.0\% \\
+LaRE$^2$-Step (Lat) & \citet{luo2024lare2} & \textbf{C} & 0.564 & \texttt{zero} (0.507) & $+0.057$ & $1.6\text{e-}14$ & 0.083 & 0.549 / 0.549 & \textbf{0.729} & \textbf{4.8\%} \\
+ExactScore Lap ($s=8$) & Ours (Thm.~\ref{thm:3}) & \textbf{C} & 0.553 & \texttt{rand\_init} (0.518) & $+0.035$ & $1.3\text{e-}08$ & \textbf{0.002} & 0.556 / 0.556 & \textbf{0.719} & \textbf{5.4\%} \\
+ExactScore ELBO ($s=8$) & Ours (Thm.~\ref{thm:3}) & \textbf{C} & 0.576 & \texttt{zero} (0.500) & $+0.076$ & $5.2\text{e-}21$ & 0.109 & 0.556 / 0.556 & \textbf{0.710} & 6.3\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{1. Pixel-space LDM-DIRE fails the aggregate null audit at both 1 step and 20 steps.}
+On single-step pixel-space DIRE-Step ($t=0.05$), removing the diffusion UNet entirely (\texttt{vae\_only}) reaches $0.795$ AUROC and beats the pretrained UNet ($0.715$) on all 7 GenImage generators, with $R^2_{\mathrm{null}} = 0.976$ (Table~\ref{tab:genimage_split}); even \texttt{zero} and \texttt{random\_init} match the pretrained UNet.
+To test whether multi-step trajectories rescue zero-shot latent-diffusion DIRE, we ran full 20-step SD~v1.4 DDIM inversion plus 20-step DDIM reconstruction (\texttt{LDM-DIRE-20Step}, 40 UNet passes per image) across all 5,735 test images.
+In aggregate on GenImage, \texttt{vae\_only} still outperforms 20-step DDIM ($0.783$ vs.\ $0.721$ for pixel L1; $0.795$ vs.\ $0.734$ for L2) because VAE compression dominates on non-SD generators such as BigGAN and GLIDE.
+Adding 20 DDIM steps does help on matched Stable Diffusion generators (for example, lifting SD15 from $0.680$ VAE-only to $0.768$ pixel L1 and $0.877$ latent error), yet performance stays near chance on OpenFake ($0.555$ size-matched, $0.501$ pooled; pure latent 20-step DDIM reaches $0.466$ size-matched).
+
+\paragraph{2. AEROBLADE and DID pass overall via matched-VAE fingerprinting, but lose to Gaussian blur on unseen decoders.}
+Our audit is selective rather than universally negative: AEROBLADE ($0.904$) and DID ($0.913$) pass the aggregate mechanism check by a wide margin ($\Delta_{\mathrm{mech}} \ge +0.182$).
+However, Table~\ref{tab:genimage_split} and Figure~\ref{fig:inversion}(a) reveal the sharp split predicted by Theorems~\ref{thm:2a} and~\ref{thm:2b}.
+On matched-VAE latent diffusion generators (SD15, Wukong, and Midjourney), the learned SD~v1.4 VAE acts as a strong fingerprint---reaching $0.984$ for DID on both SD15 and Wukong while Gaussian blur inverts to $0.34$--$0.36$.
+On all four unseen-decoder generators (ADM, BigGAN, GLIDE, and VQDM), a zero-parameter Gaussian blur ($\sigma=1.5$) beats both AEROBLADE and DID, for instance scoring $0.897$ on VQDM compared to $0.733$ for AEROBLADE and $0.700$ for DID.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/F_ranking_inversion.pdf}
+  \caption{\textbf{Decoder-match split on GenImage and ranking inversion on 2024--2026 OpenFake.} (a)~On all four unseen-decoder GenImage generators, a non-learned Gaussian blur ($\sigma=1.5$) beats both AEROBLADE and DID, whereas on matched-VAE generators (SD15, Wukong, Midjourney) the learned VAE dominates. (b)~Between GenImage (\texttt{jpeg96}) and size-matched OpenFake ($\ge 1024$\,px), latent score detectors (\texttt{LaRE$^2$-Step}, \texttt{ExactScore}) rise from modest GenImage AUROC to rank \#1--\#3 OOD, while Grade-F detectors collapse.}
+  \label{fig:inversion}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Per-generator GenImage AUROC for autoencoder and diffusion reconstruction suites.} Evaluated on \texttt{jpeg96} ($n=3{,}750$). Bold marks the best operator in each block; non-learned blur leads on all four unseen-decoder generators (left), while the learned VAE leads on matched-VAE generators (right).}
+\label{tab:genimage_split}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Operator & ALL & ADM & BigGAN & GLIDE & VQDM & Midjourney & SD15 & Wukong \\
+\midrule
+AEROBLADE (\texttt{real\_vae}, o=1) & 0.904 & 0.853 & 0.986 & 0.986 & 0.733 & 0.872 & 0.944 & 0.952 \\
+DID (\texttt{real\_vae}, o=2) & \textbf{0.913} & 0.836 & 0.984 & 0.985 & 0.700 & \textbf{0.919} & \textbf{0.984} & \textbf{0.984} \\
+Gaussian Blur ($\sigma=1.5$, o=1) & 0.727 & \textbf{0.931} & \textbf{0.992} & \textbf{0.990} & \textbf{0.897} & 0.576 & 0.362 & 0.343 \\
+Bicubic $8\times$ (o=1) & 0.719 & 0.891 & 0.977 & 0.990 & 0.804 & 0.618 & 0.376 & 0.379 \\
+\midrule
+DIRE-Step Pixel (\texttt{real}) & 0.715 & 0.797 & 0.925 & 0.945 & 0.719 & 0.722 & 0.489 & 0.406 \\
+DIRE-Step Pixel (\texttt{vae\_only}) & \textbf{0.795} & \textbf{0.832} & \textbf{0.977} & \textbf{0.977} & 0.736 & \textbf{0.757} & 0.685 & 0.601 \\
+DIRE-Step Pixel (\texttt{zero}) & 0.708 & 0.819 & 0.950 & 0.955 & \textbf{0.745} & 0.694 & 0.440 & 0.353 \\
+LDM-DIRE-20Step (Pixel L1) & 0.721 & 0.727 & 0.701 & 0.756 & 0.670 & 0.747 & \textbf{0.768} & \textbf{0.680} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Ranking Inversion on 2024--2026 Generators}
+\label{sec:openfake}
+
+Moving from GenImage to deduplicated, size-matched 2024--2026 OpenFake reverses the detector leaderboard (Figure~\ref{fig:inversion}(b), Table~\ref{tab:scorecard}, and Appendix Table~\ref{tab:openfake_pergen}):
+
+\begin{enumerate}
+  \item \textbf{Audit-failing detectors collapse.} Consistent with Theorem~\ref{thm:1}, \citet{brokman2025manifold} inverts below chance to $0.401$. Pixel-space DIRE-Step falls to $0.502$ (inverting on 4 of 10 generators), and 20-step LDM-DIRE reaches only $0.555$.
+  \item \textbf{In-distribution leaders drop sharply.} Supervised CLIP probing drops from $0.978$ to $0.511$ with a $90.0\%$ false-positive rate on high-resolution real photographs. RIGID-Large and RIGID-Base fall to $0.536$ and $0.522$ (33--35\% FPR). AEROBLADE ($0.622$) and DID ($0.655$) hold up better on SDXL-derived \texttt{illustrious} ($0.915$--$0.922$), but AEROBLADE drops below chance on \texttt{gpt-image-1.5}, \texttt{gpt-image-2}, and \texttt{sora-2}.
+  \item \textbf{Latent score geometry ranks top-3 across all 10 modern generators.} \texttt{LaRE$^2$-Step} ($0.729$ size-matched, $0.780$ pooled), \texttt{ExactScore} Laplacian ($0.719$ size-matched, $0.775$ pooled), and \texttt{ExactScore} DSM/ELBO ($0.710$ size-matched, $0.768$ pooled) stay above chance on every single one of the 10 modern generators (ranging from $0.53$--$0.55$ on \texttt{gpt-image-1.5} up to $0.91$--$0.92$ on \texttt{illustrious}) while keeping OOD false-positive rates near the nominal 5\% target ($4.8\%$--$6.3\%$).
+\end{enumerate}
+
+Notably, our \texttt{ExactScore} Laplacian ($0.719$, 48 UNet passes per image) does not beat the simpler single-step latent Tweedie error \texttt{LaRE$^2$-Step} ($0.729$, 4 passes per image), because both probe the same underlying latent score field.
+Rather, \texttt{ExactScore} proves that removing the mathematical flaws in \citet{brokman2025manifold} rescues score-curvature detection by $+0.318$ OOD AUROC (from $0.401$ to $0.719$).
+At the same time, even the strongest training-free detectors reach only $0.71$--$0.73$ size-matched AUROC on 2024--2026 generators---well below legacy GenImage headlines.
+
+\subsection{Real-Only Conformal Calibration in Practice}
+\label{sec:remedy}
+
+Table~\ref{tab:remedy} tests Theorem~\ref{thm:4}(d) on OpenFake across 50 random real-only splits.
+In each split, we fit the heteroscedastic residualizer on 35\% of unlabeled target-domain OpenFake real photographs, calibrate Mondrian split-conformal thresholds on a disjoint 35\% of OpenFake reals, and evaluate on the remaining 30\% reals plus all fakes---using zero fake images and zero detector retraining.
+Target-domain real calibration images are necessary here because GenImage \texttt{calib} contains only 10 of 500 images at $\ge 1024$\,px, precluding cross-domain resolution exchangeability.
+Each row uses that detector's primary committed holdout regime (\texttt{jpeg96} for CLIP Probe and RIGID-Base; \texttt{raw} for RIGID-Large and Manifold-Bias).
+
+For CLIP Probe (all-7), RIGID-Large, and RIGID-Base, real-only conformal calibration cuts large-real false-positive rates from $89.6\%$, $34.7\%$, and $32.4\%$ down to $4.3\%$, $5.3\%$, and $5.2\%$, right on the 5\% target.
+Removing resolution confounding simultaneously raises size-matched AUROC by $+0.054$ to $+0.098$.
+For \citet{brokman2025manifold}, deconfounding strips away residual anchor bias and pushes AUROC further below chance ($0.402 \to 0.321$), confirming its inverted underlying signal.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Real-only residualization and Mondrian conformal calibration restore 5\% FPR and lift AUROC on OpenFake.} Averaged over 50 target-domain real-only splits (35\% fit / 35\% conformal / 30\% test, $n=1{,}985$, zero fakes seen, zero retraining; each row evaluated on its primary committed holdout regime).}
+\label{tab:remedy}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Detector & Base Lg-FPR & \textbf{Conf.\ Lg-FPR} & \textbf{All-Real FPR} & Base Lg-AUC & \textbf{$\tilde{S}_\perp$ Lg-AUC} & \textbf{$\Delta$AUC} \\
+\midrule
+CLIP Probe (all-7, \texttt{jpeg96}) & 89.6\% & \textbf{4.3\%} & 4.8\% & 0.511 & \textbf{0.566} & $+0.054$ \\
+RIGID-Large (\texttt{raw}) & 34.7\% & \textbf{5.3\%} & 4.6\% & 0.537 & \textbf{0.629} & $+0.092$ \\
+RIGID-Base (\texttt{jpeg96}) & 32.4\% & \textbf{5.2\%} & 4.5\% & 0.527 & \textbf{0.625} & $+0.098$ \\
+Manifold-Bias (\texttt{raw}) & 7.1\% & \textbf{4.1\%} & 4.3\% & 0.402 & 0.321 & $-0.081$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+%==============================================================================
+\section{Discussion and Limitations}
+\label{sec:limitations}
+
+Our results show that high AUROC on a standard AI-image benchmark does not verify a detector's claimed mechanism.
+Without null-operator controls, a blank-image CLIP anchor or a generic low-pass blur can masquerade as learned diffusion geometry until deployment on newer generators exposes the shortcut.
+At the same time, our audit is constructive: once pixel decoding is removed, diffusion score geometry transfers cleanly to 2024--2026 generators, and real-only conformal calibration provides a practical way to bound false accusations without collecting fake training data.
+
+\paragraph{Limitations.}
+Four caveats bound our conclusions.
+First, our \texttt{DIRE-Step} and \texttt{LDM-DIRE-20Step} audits evaluate zero-shot scalar pixel reconstruction error under Stable Diffusion v1.4 latent diffusion rather than the original pixel-space ADM diffusion model paired with a supervised ResNet-50 classifier on $|x - \hat{x}|$ \citep{wang2023dire}; because pixel-space ADM has no VAE, its behavior is distinct from latent-diffusion DIRE and falls outside our zero-shot LDM audit.
+Second, our AEROBLADE LPIPS-VGG2 implementation extracts the weighted VGG \texttt{relu2\_2} layer directly from the standard \texttt{lpips} package (squared $\ell_2$ on normalized features), which may differ slightly from spatial-max pooling variants in the original repository.
+Third, Proposition~\ref{prop:1} relies on an idealized locally flat manifold model, and Theorem~\ref{thm:3}(c) analyzes Gaussian latent covariances (which explains GAN and VQ-VAE inversions on GenImage, whereas modern diffusion and flow-matching generators in OpenFake exhibit positive latent-score separation of $0.71$--$0.73$).
+Fourth, \texttt{ExactScore} requires 48 UNet passes per image ($s=8$, 3 timesteps) versus 4 for \texttt{LaRE$^2$-Step}; practitioners seeking efficient latent diffusion detection should prefer \texttt{LaRE$^2$-Step} and reserve \texttt{ExactScore} for auditing score-curvature hypotheses.
+
+\paragraph{Broader impact.}
+Deploying poorly calibrated AI-image detectors in journalism, content moderation, or academic integrity risks false accusations---illustrated by the 35--90\% false-positive rates we observed on high-resolution real photographs.
+Null-operator auditing and real-only Mondrian conformal calibration directly reduce this risk by exposing spurious shortcuts before deployment and enforcing finite-sample false-alarm bounds on real photographs.
+
+\paragraph{AI usage disclosure.}
+In accordance with community transparency standards, we disclose that an AI coding and research assistant was used under author direction to assist with software engineering (implementing the audit framework, detector wrappers, verification scripts, and Colab GPU runners), drafting proof outlines, and editing manuscript text.
+All experimental designs, GPU runs, verification scripts, and claims were reviewed and executed by the author(s), and every numerical result in this paper is deterministically reproduced from committed score stores by automated verification (\texttt{scripts/check\_results.py}, 219/219 files verified to $10^{-6}$ tolerance).
+
+\bibliography{references}
+\bibliographystyle{tmlr}
+
+%==============================================================================
+\appendix
+\section{Proofs of Theoretical Results}
+\label{app:proofs}
+
+\subsection{Proof of Lemma~\ref{lem:1}, Proposition~\ref{prop:1}, and Theorem~\ref{thm:1}}
+\begin{proof}[Proof of Lemma~\ref{lem:1}]
+When $\epsilon_\theta \equiv 0$, every perturbation $i \in \{1,\dots,s\}$ yields $e_i = \Phi(0) = e_0 \neq 0$ and unit vector $\hat{e}_i = \hat{e}_0 := e_0 / \|e_0\|_2 \in \mathbb{S}^{d_c - 1}$.
+Hence in Eq.~\eqref{eq:brokman}, $\bar{D}(x) = \frac{1}{s}\sum_{i=1}^s \|e_i\|_2 \equiv \|e_0\|_2$ and $\bar{\kappa}(x) = \frac{1}{s}\sum_{i=1}^s \langle \hat{e}_0, \hat{v}_i \rangle$ are constant across all inputs $x$ under shared $\{\epsilon_i\}_{i=1}^s$, while $\bar{b}(x) = \langle \hat{c}_0, \hat{e}_0 \rangle$.
+Substituting into Eq.~\eqref{eq:brokman} yields $C_{\mathrm{zero}}(x) = \frac{\sqrt{d_c}}{\sqrt{d_c}+2}\langle \hat{c}_0, \hat{e}_0 \rangle + \text{const}$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:1}]
+Near a locally flat data manifold $\mathcal{M}$ with orthogonal projection $\Pi_{\mathcal{M}}$ and tangent/normal projectors $P_{T\mathcal{M}}, P_{N\mathcal{M}}$, Tweedie's formula at small $\sigma_t$ gives $\E[z_0 \mid z_t] \approx \Pi_{\mathcal{M}}(z_t/\sqrt{\bar{\alpha}_t}) = \Pi_{\mathcal{M}}(z_0) + \frac{\sigma_t}{\sqrt{\bar{\alpha}_t}} P_{T\mathcal{M}}(\epsilon)$.
+Hence $\epsilon_\theta(z_t, t) = \frac{z_t - \sqrt{\bar{\alpha}_t}\E[z_0 \mid z_t]}{\sigma_t} \approx P_{N\mathcal{M}}(\epsilon) + \delta_\perp(z_0)$, where $\delta_\perp(z_0) = \frac{\sqrt{\bar{\alpha}_t}}{\sigma_t}(z_0 - \Pi_{\mathcal{M}}(z_0))$.
+Linearizing $\hat{\Phi}(\epsilon_\theta) = \hat{e}_0 + J_{\hat{\Phi}}(0)(P_{N\mathcal{M}}(\epsilon) + \delta_\perp(z_0)) + O(\|\epsilon_\theta\|^2)$ and taking the spherical average (under which $\E[P_{N\mathcal{M}}(\epsilon)] = 0$), the leading shift in $\bar{b}_{\mathrm{real}}(x) - \bar{b}_{\mathrm{zero}}(x)$ is $\langle \hat{c}_0, J_{\hat{\Phi}}(0)\delta_\perp(z_0)\rangle$.
+By the assumed positive first-order visual alignment ($\E[\langle \hat{c}_0, J_{\hat{\Phi}}(0)\delta_\perp(z_0)\rangle \mid Y=0] > \E[\langle \hat{c}_0, J_{\hat{\Phi}}(0)\delta_\perp(z_0)\rangle \mid Y=1]$), the real UNet increases $C_{\mathrm{real}}(x) - C_{\mathrm{zero}}(x)$ more strongly for real images than for fakes, yielding $\Delta_\eta = \E[\eta \mid Y=1] - \E[\eta \mid Y=0] < 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1}]
+Part~(a) follows immediately from $\AUC(S) = \mathbb{P}(S(X_1) > S(X_0))$ (under continuous score distributions, zero ties) by partitioning the symmetric difference $\{A_1+\eta_1 > A_0+\eta_0\} \triangle \{A_1 > A_0\}$ into rescues ($\{A_1 \le A_0, A_1+\eta_1 > A_0+\eta_0\}$) and ruins ($\{A_1 > A_0, A_1+\eta_1 \le A_0+\eta_0\}$).
+For Part~(b), let $D_A = A_1 - A_0$, $D_\eta = \eta_1 - \eta_0$, and let $\Phi_{\mathcal{N}}$ denote the standard normal CDF. Under joint normality with $v_A, v_{\mathrm{tot}} > 0$, $\AUC(A) = \Phi_{\mathcal{N}}(\Delta_A/\sqrt{v_A})$ and $\AUC(A+\eta) = \Phi_{\mathcal{N}}((\Delta_A+\Delta_\eta)/\sqrt{v_A + 2r_{A\eta}\sqrt{v_A v_\eta} + v_\eta})$.
+Since $\Phi_{\mathcal{N}}$ is strictly increasing and $\Delta_A > 0$, $\AUC(A+\eta) < \AUC(A)$ iff $(\Delta_A+\Delta_\eta)/\sqrt{v_A + 2r_{A\eta}\sqrt{v_A v_\eta} + v_\eta} < \Delta_A/\sqrt{v_A}$, which rearranges directly to Eq.~\eqref{eq:thm1b}.
+Finally, as $\Delta_A \to 0^+$ with $\Delta_\eta < 0$, $\AUC(A) = \Phi_{\mathcal{N}}(\Delta_A/\sqrt{v_A}) \to \frac{1}{2}$ while $\AUC(A+\eta) \to \Phi_{\mathcal{N}}(\Delta_\eta/\sqrt{v_{\mathrm{tot}}}) < \frac{1}{2}$.
+\end{proof}
+
+\subsection{Proof of Theorems~\ref{thm:2a} and \ref{thm:2b}}
+\begin{proof}[Proof of Theorem~\ref{thm:2a}]
+For (a), write $U_y := g(S_{\mathrm{LP}}(X_y))$ for $y \in \{0,1\}$. On the joint event $\mathcal{E}$ (probability $\ge 1 - \delta_0 - \delta_1$) that $|S_\theta(X_y) - U_y| \le \varepsilon$ for both $y \in \{0,1\}$, we have:
+$\{S_\theta(X_1) > S_\theta(X_0),\, U_1 \le U_0\} \cap \mathcal{E} \subseteq \{-2\varepsilon < U_1 - U_0 \le 0\}$, and symmetrically
+$\{U_1 > U_0,\, S_\theta(X_1) \le S_\theta(X_0)\} \cap \mathcal{E} \subseteq \{0 < U_1 - U_0 \le 2\varepsilon\}$.
+Since $U_1 - U_0$ has Lebesgue density bounded by $M_L$, each interval has probability at most $2 M_L \varepsilon$.
+Because strictly increasing $g$ satisfies $\AUC(U) = \AUC(S_{\mathrm{LP}})$ and $\mathbb{P}(U_1 = U_0) = 0$, both $\AUC(S_\theta) - \AUC(S_{\mathrm{LP}})$ and $\AUC(S_{\mathrm{LP}}) - \AUC(S_\theta)$ are bounded above by $2 M_L \varepsilon + \mathbb{P}(\mathcal{E}^c) \le 2 M_L \varepsilon + \delta_0 + \delta_1$.
+For (b), let $D = S_\theta(X_1) - S_\theta(X_0)$. Then $\E[D] = \beta_1 \Delta_L + \Delta_\perp = -|\beta_1|\Delta_L + \Delta_\perp < -\sqrt{V_{\mathrm{pair}}}$.
+Handling ties conservatively via $\AUC(S_\theta) \le \mathbb{P}(D \ge 0)$ and applying Cantelli's one-sided inequality gives $\AUC(S_\theta) \le \mathbb{P}(D - \E[D] \ge -\E[D]) \le \frac{V_{\mathrm{pair}}}{V_{\mathrm{pair}} + (\E[D])^2} < \frac{1}{2}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:2b}]
+Part~(a) is Parseval's theorem applied to $(I - R)^k x$ with frequency multiplier $(1 - H(\omega))^k$.
+For Part~(b), write $S_k(X_1) - S_k(X_0) = \sum_{\omega \in \Omega_+} w_\omega a_k(\omega)\bigl(|(\mathcal{F}X_0)(\omega)|^2 - |(\mathcal{F}X_1)(\omega)|^2\bigr)$ ($w_\omega \in \{1, 2\}$ for real/conjugate modes) as a diagonal quadratic form $z^\top A z$ in independent mean-zero, unit-variance, $K$-sub-Gaussian real and imaginary Fourier coordinates $z$.
+By the signed mean-gap dominance condition and $P_1(\omega) \ge (1+\delta)P_0(\omega)$ on $\Omega_{\mathrm{hi}}$, the mean gap satisfies $t := -\E[z^\top A z] \ge \frac{1}{2}\sum_{\Omega_{\mathrm{hi}}} a_k(P_1 - P_0) \ge \frac{1}{2}\delta \sum_{\Omega_{\mathrm{hi}}} a_k P_0$.
+By high-frequency variance dominance and $P_1(\omega) \le C(1+\delta)P_0(\omega)$ on $\Omega_{\mathrm{hi}}$, the Frobenius and operator norms obey $\|A\|_F^2 \lesssim (1 + C^2(1+\delta)^2)\sum_{\Omega_{\mathrm{hi}}} a_k^2 P_0^2$ and $\|A\|_{\mathrm{op}} \lesssim C(1+\delta)\max_{\Omega_{\mathrm{hi}}} a_k P_0$.
+Using $\frac{\sum_{\Omega_{\mathrm{hi}}} a_k P_0}{\max_{\Omega_{\mathrm{hi}}} a_k P_0} \ge \frac{(\sum_{\Omega_{\mathrm{hi}}} a_k P_0)^2}{\sum_{\Omega_{\mathrm{hi}}} a_k^2 P_0^2} = d_{\mathrm{hi}}$, we obtain
+$t^2 / \|A\|_F^2 \gtrsim d_{\mathrm{hi}} \frac{\delta^2}{1 + C^2(1+\delta)^2} \asymp_{C} d_{\mathrm{hi}}\min(\delta^2, 1)$ and $t / \|A\|_{\mathrm{op}} \gtrsim d_{\mathrm{hi}} \frac{\delta}{C(1+\delta)} \ge \frac{1}{C} d_{\mathrm{hi}}\min(\delta^2, 1)$.
+Applying the Hanson--Wright inequality \citep{rudelson2013hanson} to $\AUC(S_k) \le \mathbb{P}(z^\top A z - \E[z^\top A z] \ge t)$ yields $\AUC(S_k) \le 2\exp(-c' d_{\mathrm{hi}} \min(\delta^2, 1))$ with $c' = c'(K, C) > 0$.
+Part~(c) expands $f(x+\lambda\xi) = f(x) + \lambda J_f(x)\xi + \frac{\lambda^2}{2} H_f(x)[\xi,\xi] + \frac{\lambda^3}{6} T_f(x)[\xi,\xi,\xi] + O(\lambda^4)$ for $f \in C^4_b$; differentiating $\|f(x)\|_2^2 \equiv 1$ twice gives $f(x)^\top J_f(x) = 0$ and $f(x)^\top H_f(x)[\xi,\xi] = -\|J_f(x)\xi\|_2^2$, while odd moments of $\xi \sim \mathcal{N}(0, I_D)$ vanish and $\E_\xi[\xi\xi^\top] = I_D$, yielding $1 - \frac{\lambda^2}{2}\|J_f(x)\|_F^2 + O(\lambda^4)$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:3} and Theorem~\ref{thm:3}}
+\begin{proof}[Proof of Lemma~\ref{lem:3}]
+Write $u = \sqrt{d}\,v$ with $v \sim \mathrm{Unif}(\mathbb{S}^{d-1})$, so $u^\top M u / d = v^\top M^{\mathrm{sym}} v$.
+By rotational invariance, diagonalize $M^{\mathrm{sym}} = \mathrm{diag}(\lambda_1,\dots,\lambda_d)$.
+Using $\E[v_i^2] = \frac{1}{d}$, $\E[v_i^4] = \frac{3}{d(d+2)}$, and $\E[v_i^2 v_j^2] = \frac{1}{d(d+2)}$ ($i \neq j$), we obtain
+\begin{align*}
+  \Var(v^\top M^{\mathrm{sym}} v)
+  &= \sum_i \lambda_i^2 \frac{3}{d(d+2)} + \sum_{i\neq j}\lambda_i\lambda_j \frac{1}{d(d+2)} - \left(\frac{\sum_i \lambda_i}{d}\right)^2 \\
+  &= \frac{2\sum_i \lambda_i^2}{d(d+2)} - \frac{2(\sum_i \lambda_i)^2}{d^2(d+2)}
+  = \frac{2}{d(d+2)}\left\|M^{\mathrm{sym}} - \frac{\tr(M)}{d} I_d\right\|_F^2.
+\end{align*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:3}]
+For (a), let $R = \rho\sqrt{d}$ and $n = u/\sqrt{d} \in \mathbb{S}^{d-1}$ be the outward unit normal on $\partial B_R(\mu_t)$, so $u/(d\rho) = \sqrt{d}\,n / (d R / \sqrt{d}) = n / R$.
+Since $s_\theta = -\epsilon_\theta/\sigma_t$ and $-u \stackrel{d}{=} u$,
+\[
+  \E_u[\hat{\mathcal{L}}_{t,\rho}^{\mathrm{anti}}(z_0)]
+  = \frac{1}{R}\,\E_{n \sim \mathrm{Unif}(\mathbb{S}^{d-1})}\bigl[n^\top s_\theta(\mu_t + R n, t)\bigr]
+  = \frac{1}{R\cdot \mathrm{Area}(\partial B_R)} \int_{\partial B_R(\mu_t)} s_\theta \cdot n\,dS.
+\]
+By the Gauss--Green divergence theorem and $\mathrm{Area}(\partial B_R) / \mathrm{Vol}(B_R) = d/R$, this equals $\frac{1}{d\,\mathrm{Vol}(B_R)} \int_{B_R(\mu_t)} \nabla \cdot s_\theta(z,t)\,dz$ for every finite $\rho > 0$.
+For (b), Taylor expanding $\epsilon_\theta(\mu_t \pm \rho u) = \epsilon_\theta(\mu_t) \pm \rho J_\epsilon u + \frac{\rho^2}{2} H_\epsilon[u,u] + O(\rho^3)$ cancels the $\epsilon_\theta(\mu_t)$ and $\rho^2$ terms in $\epsilon_\theta(\mu_t+\rho u)-\epsilon_\theta(\mu_t-\rho u)$, leaving $-(u^\top J_\epsilon u)/(d\sigma_t) + O(\rho^2)$; applying Lemma~\ref{lem:3} across $s$ i.i.d.\ draws gives the exact leading variance (while the one-sided estimator retains the odd term $-u^\top \epsilon_\theta(\mu_t)/(d\sigma_t \rho)$ with variance $\|\epsilon_\theta(\mu_t)\|_2^2 / (s d^2 \sigma_t^2 \rho^2)$ since $\E[(u^\top v)^2] = \|v\|_2^2$).
+For (c), under $z_t \sim \mathcal{N}(0, \Sigma_t)$ for $Y=0$, the Bayes-optimal denoiser is $\epsilon^*(z_t) = \sigma_t \Sigma_t^{-1} z_t$, and direct quadratic expectation of $\|u - \epsilon^*(\sqrt{\bar{\alpha}_t} z_0 + \sigma_t u)\|_2^2$ yields $\E[\hat{E}_t|1] - \E[\hat{E}_t|0] = \frac{\bar{\alpha}_t \sigma_t^2}{d}\,\tr(\Sigma_t^{-2}(\Sigma_G - \Sigma_{\mathrm{real}}))$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:4}}
+\begin{proof}[Proof of Theorem~\ref{thm:4}]
+For (a), since $m \equiv 0$ on $Y=0$ and $\Cov_{P_0}(\mathbf{n}, \xi)=0$, we have $\Cov_{P_0}(\mathbf{n}, m+\xi)=0$ and hence $\Cov_{P_0}(\mathbf{n}, S) = \Sigma_0 \beta$, identifying $\beta$ from real images alone. On a mixture $P_{\mathrm{mix}} = (1-\pi)P_0 + \pi P_1$ with $\Cov_{P_1}(\mathbf{n}, m + \xi) = 0$, the law of total covariance gives $\Cov_{P_{\mathrm{mix}}}(\mathbf{n}, m + \xi) = \pi(1-\pi)\Delta_{\mathbf{n}}\Delta_m$, yielding the stated bias.
+For (b), for any nonzero $(w_S, w_n)$ with $\delta := w_n + w_S \beta \neq 0$ (regardless of the sign of $w_S$), choosing a generator shift $\Delta_{\mathbf{n}}(G) = -c\,\delta$ with $c \to +\infty$ drives $\E[w_S S + w_n^\top \mathbf{n} \mid Y=1] - \E[\cdot \mid Y=0] = w_S \Delta_m - c\|\delta\|_2^2 \to -\infty$, while the paired difference variance remains bounded under the additive-shift model, so Chebyshev's inequality forces $\AUC \to 0$. Only $w_n = -w_S \beta$ is invariant to $\Delta_{\mathbf{n}}(G)$.
+Part~(c) is standard sub-Gaussian OLS estimation error on $n_{\mathrm{cal}} \gtrsim p + \log(1/\delta)$ i.i.d.\ real samples.
+Part~(d) follows directly from split-conformal exchangeability \citep{vovk2005algorithmic}: conditioning on the fitted residualizer $(\hat{\mu}, \hat{\sigma})$ from $\mathcal{D}_{\mathrm{fit}}$, the calibration residuals on the disjoint split $\mathcal{D}_{\mathrm{conf}}$ and the test residual are exchangeable within each stratum $g \in \mathcal{G}$ of unlabeled target-domain reals, giving $\mathbb{P}(\tilde{S}_\perp(X_{\mathrm{test}}) > \hat{q}_{1-\alpha}(g) \mid Y=0, G=g) \le \alpha$ whenever $n_g \ge \lceil 1/\alpha \rceil - 1$.
+\end{proof}
+
+%==============================================================================
+\section{Per-Generator OpenFake Results}
+\label{app:openfake}
+
+Table~\ref{tab:openfake_pergen} reports size-matched ($\ge 1024$\,px reals) AUROC across all 10 individual 2024--2026 OpenFake generators for the newly audited GPU suites.
+
+\begin{table}[ht]
+\centering
+\caption{\textbf{Per-generator size-matched AUROC on deduplicated 2024--2026 OpenFake.} Evaluated with $\ge 1024$\,px real controls ($n=1{,}985$). Both \texttt{LaRE$^2$-Step} and \texttt{ExactScore} exceed chance on all 10 modern generators.}
+\label{tab:openfake_pergen}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+Detector & Pool & $\ge$1024 & ernie & ernie-t & flux.2 & gpt-1.5 & gpt-2 & illust. & nano-b & seedr. & sora-2 & z-img \\
+\midrule
+AEROBLADE (o=1) & 0.636 & 0.622 & 0.676 & 0.620 & 0.618 & 0.448 & 0.498 & 0.915 & 0.623 & 0.583 & 0.498 & 0.659 \\
+DID (o=2) & 0.672 & 0.655 & 0.720 & 0.653 & 0.647 & 0.500 & 0.539 & 0.922 & 0.701 & 0.585 & 0.550 & 0.692 \\
+DIRE-Step (Pixel) & 0.547 & 0.502 & 0.457 & 0.402 & 0.532 & 0.412 & 0.347 & 0.608 & 0.495 & \textbf{0.811} & 0.546 & 0.526 \\
+LDM-DIRE-20Step & 0.501 & 0.555 & 0.571 & 0.417 & 0.556 & 0.534 & 0.489 & 0.597 & 0.622 & 0.774 & 0.614 & 0.560 \\
+\midrule
+LaRE$^2$-Step (Lat) & \textbf{0.780} & \textbf{0.729} & \textbf{0.740} & \textbf{0.711} & \textbf{0.749} & \textbf{0.554} & \textbf{0.692} & 0.921 & 0.842 & 0.745 & \textbf{0.705} & 0.740 \\
+ExactScore Lap (mean) & 0.775 & 0.719 & 0.733 & 0.698 & 0.738 & 0.549 & 0.689 & 0.921 & 0.833 & 0.695 & 0.687 & 0.738 \\
+ExactScore Lap ($t{=}0.05$) & 0.774 & 0.721 & 0.728 & 0.701 & 0.736 & 0.551 & 0.690 & \textbf{0.923} & \textbf{0.848} & 0.711 & 0.702 & 0.732 \\
+ExactScore ELBO (mean) & 0.768 & 0.710 & 0.719 & 0.687 & 0.729 & 0.531 & 0.669 & 0.907 & 0.828 & 0.738 & 0.695 & 0.718 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
